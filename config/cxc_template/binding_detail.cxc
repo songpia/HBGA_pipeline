@@ -1,0 +1,29 @@
+# ChimeraX 结合细节图渲染模板（viz.py 填充占位符）
+open {{PDB_PATH}}
+
+set bgColor {{BG}}
+lighting soft
+graphics silhouettes {{SILHOUETTE}}
+graphics supersample {{SUPERSAMPLE}}
+
+# 蛋白卡通 + HBGA 糖 stick
+cartoon #1
+color {{PROTEIN_COLOR}} #1 & protein
+select {{GLYCAN_RES}}
+style sel stick
+color {{GLYCAN_COLOR}} sel
+
+# 关键保守残基侧链展示
+select {{CORE_RES}}
+style sel stick
+color {{CORE_COLOR}} sel
+
+# 相互作用虚线标注（氢键 / CH-π）
+{{INTERACTION_DASHES}}
+
+# 细节视角
+view {{VIEW_RES}} clip false
+
+save {{SVG_PATH}} width 1600 height 1200 supersample 3
+save {{PNG_PATH}} width 2400 height 1800 transparentBackground false supersample 3
+close

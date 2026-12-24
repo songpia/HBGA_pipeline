@@ -1,0 +1,34 @@
+{
+  "H-HBGA.pdb": {
+    "md5": "ca1de465346d8e3f21aba1b3cdedee0e",
+    "monosaccharides": [
+      "FUC",
+      "GAL"
+    ]
+  },
+  "A-HBGA.pdb": {
+    "md5": "0777c2b5eccd11bc0fe7182761b9ed0e",
+    "monosaccharides": [
+      "NAG",
+      "FUC",
+      "GAL"
+    ]
+  },
+  "B-HBGA.pdb": {
+    "md5": "d88a85a7878880ef8b0b542917f43e35",
+    "monosaccharides": [
+      "GAL",
+      "FUC",
+      "GAL"
+    ]
+  },
+  "LeY-HBGA.pdb": {
+    "md5": "b9fdfd0446416e748e82395d897c0491",
+    "monosaccharides": [
+      "FUC",
+      "GAL",
+      "FUC",
+      "NGN"
+    ]
+  }
+}

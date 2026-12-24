@@ -1,0 +1,44 @@
+{
+  "P[8]": {
+    "calibrated": true,
+    "hbga_binding": true,
+    "sugar_class": "HBGA（Lewis b / H1 型）",
+    "note": "当前唯一已校准的 HBGA 结合 P 型；6K2O（Rotateq P[8] VP8*+LNFP1）结构实测糖接触核心残基，可直接对接"
+  },
+  "P[4]": {
+    "calibrated": false,
+    "hbga_binding": true,
+    "sugar_class": "HBGA（Lewis b / H1 型）",
+    "note": "HBGA 结合（secretor 依赖），但 VP8* 核心残基未针对本型校准，不推荐用 P[8] 核心残基对接"
+  },
+  "P[6]": {
+    "calibrated": false,
+    "hbga_binding": false,
+    "sugar_class": "mucin core-2 糖",
+    "note": "结合黏蛋白 core-2 糖而非 Lewis/H 型 HBGA，HBGA 糖库不适用"
+  },
+  "P[9]": {
+    "calibrated": true,
+    "hbga_binding": true,
+    "sugar_class": "A 型 HBGA",
+    "note": "A 型 HBGA 结合（site_1），模板 5CB7(holo)/5CAZ(apo)，诱导契合；见 genotype_baseline.json"
+  },
+  "P[14]": {
+    "calibrated": true,
+    "hbga_binding": true,
+    "sugar_class": "A 型 HBGA",
+    "note": "A 型 HBGA 结合（site_1），模板 4DRR/4DRV/4DS0(holo)；见 genotype_baseline.json"
+  },
+  "P[11]": {
+    "calibrated": false,
+    "hbga_binding": false,
+    "sugar_class": "唾液酸",
+    "note": "结合唾液酸而非 HBGA，HBGA 糖库不适用"
+  },
+  "P[3]": {
+    "calibrated": false,
+    "hbga_binding": false,
+    "sugar_class": "唾液酸",
+    "note": "结合唾液酸而非 HBGA，HBGA 糖库不适用"
+  }
+}

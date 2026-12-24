@@ -1,0 +1,84 @@
+# ============================================================
+# HBGA 糖结合监测分析管线 · 主配置
+# 所有外部工具路径 / 阈值 / HBGA 列表 / 绘图参数均由此文件控制
+# 禁止在代码中硬编码绝对路径
+# ============================================================
+
+run_mode: "screen"            # screen=批量哨点筛查(默认) / highres=重点毒株高精度
+dry_run: false                # true=预检模式：仅生成任务清单，不跑建模/对接/渲染
+glycan_list: ["A","B","H","LeY"]  # 单种 ["H"] 或批量循环 ["A","B","H","LeY"]
+ref_strain_id: "Wa_G1P8"      # 参考株 ID（用于变异注释 / 参考对照；标签仅供报告区分）
+run_ref_parallel: true        # 是否同步并行跑参考株对照
+use_esmfold_network: false    # 已改本地 Modeller 同源建模（output/{id}/02_model/ 预生成），关闭网络回退
+
+# ---------- 参考蛋白序列选择模式 ----------
+reference:
+  mode: "auto"               # auto=自动按蛋白类型匹配 ref/ref_fasta；manual=手动指定 custom_ref_fasta
+  custom_ref_fasta: ""       # manual 模式：手动指定参考序列 FASTA（单条或多条）
+resume: true                  # 断点续跑（跳过 completed.json 中已完成组合）
+n_threads: 4
+
+# ---------- 输入（二选一，程序自动识别） ----------
+input:
+  csv: ""                    # 监测系统导出 CSV（优先），表头 sample_id,protein_type,genotype,seq
+  fasta: ""                  # 手动 FASTA，header 格式 >sample_id|protein_type|genotype
+
+# ---------- 输出 ----------
+output:
+  root: "output"             # 相对项目根或绝对路径
+
+# ---------- HBGA 糖库（GLYCAM06j 真实结构） ----------
+glycan:
+  glycam06j_dir: "config/glycan_lib/GLYCAM06j"   # 真实 GLYCAM06j 结构目录（优先于旧占位 PDB）
+  reducing_end: "OME"                             # 对接用还原端：OME=甲基糖苷(推荐,模拟细胞表面) / OH=游离糖
+
+# ---------- 外部工具路径（留空=启动时自动探测 PATH；缺失时自动走开源/网络替代） ----------
+tools:
+  mafft: ""                  # MAFFT 可执行文件（缺失→自动用 MUSCLE → Biopython 纯 Python 回退）
+  muscle: ""                 # MUSCLE 可执行文件（MAFFT 的开源替代，可填项目内 muscle.exe 路径）
+  molprobity: ""             # MolProbity（phenix.molprobity 或网页 CLI 脚本；缺失→MDAnalysis 质控回退）
+  castp: ""                  # CASTp3（缺失→fpocket → MDAnalysis 几何回退）
+  fpocket: ""                # fpocket（conda 安装，CASTp 的开源替代）
+  dogsitescorer: ""          # DoGSiteScorer（插件）
+  vina_carb: ""              # Vina-Carb（screen 模式对接；缺失→`vina` 包 → 几何占位）
+  vina: "C:/Users/ljs/miniforge3/vina_1.2.7_win.exe"  # AutoDock Vina 1.2.7 Windows 二进制（真实对接打分，需 meeko 预处理）
+  haddock: ""                # HADDOCK 2.4（highres 模式对接；可用 LightDock/HADDOCK web 替代）
+  plip: ""                   # PLIP（缺失→`pip install plip` 控制台命令自动探测 → 几何回退）
+  chimerax: ""               # ChimeraX（headless 渲染；缺失→py3Dmol → Matplotlib 示意）
+  colabfold: ""              # ColabFold（本地 localcolabfold；缺失→ESMFold 网络 API）
+  modeller: ""               # Modeller（highres 模式同源建模）
+  ambertools: ""             # AmberTools（MM-GBSA 插件）
+
+# ---------- 插件开关（默认关闭，保证主干简洁） ----------
+plugins:
+  dogsitescorer: false
+  mmgbsa: false
+  fig_electrostatic: false
+  fig_superposition: false
+
+# ---------- 绘图参数 ----------
+render:
+  dpi: 300
+  svg: true
+  bg: white
+  silhouette: true           # silhouette 轮廓线
+  supersample: true          # 抗锯齿
+  publication_figure: true   # 可发表级「结构+四糖口袋结合」组合图 + 解读（PyMOL 渲染，每糖结合样本自动生成）
+
+# ---------- 蛋白结构域切割坐标（1-based，含端点；-1 表示序列末尾） ----------
+domains:
+  VP4:
+    VP8_star: [26, 231]      # VP8*：aa26-231
+    VP5_star: [232, -1]      # VP5*：aa232-end（固定旁路糖对接）
+  VP1:
+    S_domain: [1, 224]       # S 结构域（保留在 PDB，不参与糖对接）
+    P_domain: [225, 530]     # P 结构域（GII.4 编号 aa225-530，对应 PDB 2OBR/4OPO）
+
+# ---------- 证据分级阈值（判定器调用；另有 filter_rule.json） ----------
+evidence:
+  A:
+    molprobity_max: 2.0
+    core_jaccard_min: 0.7
+  B:
+    molprobity_max: 2.5
+    core_jaccard_min: 0.6

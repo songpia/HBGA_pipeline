@@ -1,0 +1,9 @@
+﻿glycan_name,pipeline_key,reducing_end,glycam_seq,direct_url,description
+H_type2,H,OH,LFucpa1-2DGalpb1-4DGlcpNAcb1-OH,https://glycam.org/url?ff=GLYCAM06j&seq=LFucpa1-2DGalpb1-4DGlcpNAcb1-OH,H抗原 Type2，P[8]轮状、GII.4诺如核心配体
+H_type2,H,OME,LFucpa1-2DGalpb1-4DGlcpNAcb1-OME,https://glycam.org/url?ff=GLYCAM06j&seq=LFucpa1-2DGalpb1-4DGlcpNAcb1-OME,H抗原 Type2，P[8]轮状、GII.4诺如核心配体
+A_type2,A,OH,[LFucpa1-2][DGalpNAca1-3]DGalpb1-4DGlcpNAcb1-OH,https://glycam.org/url?ff=GLYCAM06j&seq=%5BLFucpa1-2%5D%5BDGalpNAca1-3%5DDGalpb1-4DGlcpNAcb1-OH,A抗原 Type2
+A_type2,A,OME,[LFucpa1-2][DGalpNAca1-3]DGalpb1-4DGlcpNAcb1-OME,https://glycam.org/url?ff=GLYCAM06j&seq=%5BLFucpa1-2%5D%5BDGalpNAca1-3%5DDGalpb1-4DGlcpNAcb1-OME,A抗原 Type2
+B_type2,B,OH,[LFucpa1-2][DGalpa1-3]DGalpb1-4DGlcpNAcb1-OH,https://glycam.org/url?ff=GLYCAM06j&seq=%5BLFucpa1-2%5D%5BDGalpa1-3%5DDGalpb1-4DGlcpNAcb1-OH,B抗原 Type2
+B_type2,B,OME,[LFucpa1-2][DGalpa1-3]DGalpb1-4DGlcpNAcb1-OME,https://glycam.org/url?ff=GLYCAM06j&seq=%5BLFucpa1-2%5D%5BDGalpa1-3%5DDGalpb1-4DGlcpNAcb1-OME,B抗原 Type2
+LeY_type2,LeY,OH,[LFucpa1-2]DGalpb1-4[LFucpa1-3]DGlcpNAcb1-OH,https://glycam.org/url?ff=GLYCAM06j&seq=%5BLFucpa1-2%5DDGalpb1-4%5BLFucpa1-3%5DDGlcpNAcb1-OH,Lewis Y 四糖，双岩藻糖Type2
+LeY_type2,LeY,OME,[LFucpa1-2]DGalpb1-4[LFucpa1-3]DGlcpNAcb1-OME,https://glycam.org/url?ff=GLYCAM06j&seq=%5BLFucpa1-2%5DDGalpb1-4%5BLFucpa1-3%5DDGlcpNAcb1-OME,Lewis Y 四糖，双岩藻糖Type2

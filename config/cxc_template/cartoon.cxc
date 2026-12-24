@@ -1,0 +1,22 @@
+# ChimeraX 卡通总图渲染模板（viz.py 填充占位符）
+open {{PDB_PATH}}
+
+# 白底 + silhouette 轮廓线 + 抗锯齿
+set bgColor {{BG}}
+lighting soft
+graphics silhouettes {{SILHOUETTE}}
+graphics supersample {{SUPERSAMPLE}}
+
+# 卡通显示 + 口袋/突变着色
+cartoon
+color {{PROTEIN_COLOR}} #1 & protein
+{{MUT_SELECT_AND_COLOR}}
+{{POCKET_SELECT_AND_COLOR}}
+
+# 结构域标注
+{{DOMAIN_LABELS}}
+
+# 输出 SVG + PNG
+save {{SVG_PATH}} width 1600 height 1200 supersample 3
+save {{PNG_PATH}} width 2400 height 1800 transparentBackground false supersample 3
+close

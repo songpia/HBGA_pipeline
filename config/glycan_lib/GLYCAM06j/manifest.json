@@ -1,0 +1,58 @@
+{
+  "H_type2-OH.pdb": {
+    "seq": "LFucpa1-2DGalpb1-4DGlcpNAcb1-OH",
+    "md5": "3466bd8e1487bf118ca1a51290101487",
+    "pUUID": "442bdc67-48c6-4787-a21e-d69ea16bd31a",
+    "conformerID": "structure",
+    "bytes": 5786
+  },
+  "H_type2-OME.pdb": {
+    "seq": "LFucpa1-2DGalpb1-4DGlcpNAcb1-OME",
+    "md5": "2ffde222de1e5f420185274fc791239b",
+    "pUUID": "b064662e-080d-4a34-8d40-45b4b71e075f",
+    "conformerID": "structure",
+    "bytes": 6029
+  },
+  "A_type2-OH.pdb": {
+    "seq": "[LFucpa1-2][DGalpNAca1-3]DGalpb1-4DGlcpNAcb1-OH",
+    "md5": "a707bcc07eb7e789853d3603b1df7f1c",
+    "pUUID": "34d363d5-6dbe-44f0-9548-362dbdf89d0b",
+    "conformerID": "structure",
+    "bytes": 7973
+  },
+  "A_type2-OME.pdb": {
+    "seq": "[LFucpa1-2][DGalpNAca1-3]DGalpb1-4DGlcpNAcb1-OME",
+    "md5": "23cce02d81a0eba59422a9d4d07aa66b",
+    "pUUID": "68b31377-b58d-40b8-b4aa-cf88c0af5902",
+    "conformerID": "structure",
+    "bytes": 8216
+  },
+  "B_type2-OH.pdb": {
+    "seq": "[LFucpa1-2][DGalpa1-3]DGalpb1-4DGlcpNAcb1-OH",
+    "md5": "3aa69834aefc677c2aa7497026a1cf54",
+    "pUUID": "1e8c45d0-a445-4dc7-98e4-82d5472a0b0b",
+    "conformerID": "structure",
+    "bytes": 7487
+  },
+  "B_type2-OME.pdb": {
+    "seq": "[LFucpa1-2][DGalpa1-3]DGalpb1-4DGlcpNAcb1-OME",
+    "md5": "de432ea1e25e126b5655ea73751ed819",
+    "pUUID": "16389192-1076-4db3-9839-e2db9dad65dd",
+    "conformerID": "structure",
+    "bytes": 7730
+  },
+  "LeY_type2-OH.pdb": {
+    "seq": "[LFucpa1-2]DGalpb1-4[LFucpa1-3]DGlcpNAcb1-OH",
+    "md5": "c697727281d480b28cf2465db6a09393",
+    "pUUID": "c0d27827-d37c-4209-b300-c6291fb5acbe",
+    "conformerID": "structure",
+    "bytes": 7406
+  },
+  "LeY_type2-OME.pdb": {
+    "seq": "[LFucpa1-2]DGalpb1-4[LFucpa1-3]DGlcpNAcb1-OME",
+    "md5": "6b2ba69e21ffbd7d73ac600f30ae9449",
+    "pUUID": "a857fa87-09a0-48fe-9762-e7c524b4f664",
+    "conformerID": "structure",
+    "bytes": 7649
+  }
+}

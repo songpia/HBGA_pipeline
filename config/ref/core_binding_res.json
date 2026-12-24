@@ -1,0 +1,19 @@
+{
+  "VP8*": {
+    "core": ["R154", "R155", "R172", "W174", "T184", "T185", "R209", "E212", "N216"],
+    "domain_start": 26,
+    "contact_cutoff_A": 4.0,
+    "note": "轮状 P[8] VP8* 糖结合核心（6K2O Rotateq P[8] VP8*+LNFP1 结构实测糖接触≤4.0A；全长 VP4 编号；domain_start=26 即 VP8_star 起始 aa26，本地编号 = 全长 - 25）"
+  },
+  "VP1": {
+    "core": ["S343", "T344", "R345", "D374"],
+    "domain_start": 225,
+    "contact_cutoff_A": 4.0,
+    "note": "诺如 GII.4 VP1 P域岩藻糖结合核心（2OBS 结构实测 FUC≤4.0A；全长 VP1 编号；domain_start=225 即 P_domain 起始 aa225，本地编号 = 全长 - 224）"
+  },
+  "VP5*": {
+    "core": [],
+    "domain_start": 232,
+    "note": "膜穿透结构域，无 HBGA 结合活性，固定旁路糖对接（domain_start=232 即 VP5_star 起始）"
+  }
+}

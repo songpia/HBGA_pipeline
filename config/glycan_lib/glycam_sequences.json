@@ -1,0 +1,31 @@
+{
+  "force_field": "GLYCAM06j",
+  "note": "GLYCAM condensed notation，严格匹配 glycam.org/txt 解析器。力场固定 GLYCAM06j（不使用 06h：岩藻糖二面角参数缺陷）。分支语法严格：[分支残基] 写在被取代糖前面。注意 N-乙酰氨基糖记法：DGlcpNAcb / DGalpNAca（NAc 在环码后，异头构型 a/b 在最后）。",
+  "base_url_template": "https://glycam.org/url?ff=GLYCAM06j&seq={seq}",
+  "glycans": {
+    "H_type2": {
+      "pipeline_key": "H",
+      "OH": "LFucpa1-2DGalpb1-4DGlcpNAcb1-OH",
+      "OME": "LFucpa1-2DGalpb1-4DGlcpNAcb1-OME",
+      "description": "H抗原 Type2，P[8]轮状、GII.4诺如核心配体"
+    },
+    "A_type2": {
+      "pipeline_key": "A",
+      "OH": "[LFucpa1-2][DGalpNAca1-3]DGalpb1-4DGlcpNAcb1-OH",
+      "OME": "[LFucpa1-2][DGalpNAca1-3]DGalpb1-4DGlcpNAcb1-OME",
+      "description": "A抗原 Type2"
+    },
+    "B_type2": {
+      "pipeline_key": "B",
+      "OH": "[LFucpa1-2][DGalpa1-3]DGalpb1-4DGlcpNAcb1-OH",
+      "OME": "[LFucpa1-2][DGalpa1-3]DGalpb1-4DGlcpNAcb1-OME",
+      "description": "B抗原 Type2"
+    },
+    "LeY_type2": {
+      "pipeline_key": "LeY",
+      "OH": "[LFucpa1-2]DGalpb1-4[LFucpa1-3]DGlcpNAcb1-OH",
+      "OME": "[LFucpa1-2]DGalpb1-4[LFucpa1-3]DGlcpNAcb1-OME",
+      "description": "Lewis Y 四糖，双岩藻糖Type2"
+    }
+  }
+}

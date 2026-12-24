@@ -1,0 +1,162 @@
+{
+  "VP8*": {
+    "target": "VP8*（VP4 26–231，本地编号 = VP4 全长 − 25）",
+    "sites": {
+      "site_1": {
+        "residues": [101, 144, 146, 155, 187, 188, 189, 190, 191],
+        "hbga": ["A 型三糖", "A 型四糖", "H type 1"],
+        "forbidden_hbga": ["LNFP1"],
+        "note": "βH/βK 沟槽一角，与动物株唾液酸位点同源同位点；P[3]/P[7]/P[9]/P[14]/P[25] 共用。位点同源不等于识别糖相同，糖专一性由残基身份决定。",
+        "synonymous_with_sialic_site": true
+      },
+      "site_3": {
+        "residues": [81, 167, 169, 170, 171, 172, 174, 184, 185, 209, 212, 216],
+        "hbga": ["H type 1", "LNFP1", "mucin core 2"],
+        "forbidden_hbga": ["A 型三糖", "B 型三糖"],
+        "note": "P[4]/P[6]/P[8]/P[19] 共用 galectin 折叠位点；L167/W174/T184/T185/R209/E212 为共用锚定残基，还原端识别差异主要由 169 与 172 决定（P[6] 另带 169H 新生儿型标志）。"
+      }
+    },
+    "genotypes": {
+      "P[8]": {
+        "genogroup": "P[II]",
+        "site": "site_3",
+        "templates": [
+          {"pdb": "6K2O", "state": "holo", "ligand": "GAL-NAG-GAL-FUC（LNFP1 缺末端 Glc）", "chain": "A", "resolution": null, "ligand_residues": 4, "ligand_complete": false, "stereo_checked": false, "contacting_chain": "A", "contact_residues": [167, 172, 174, 184, 185, 209, 212, 216], "contact_offset": 63, "contact_source": "本框架 contacts 命令 PDB ≤4 Å 实测（链 A，offset 63）；文献登记集 [81,167,169,170,172,174,184,185,209,212,216]（Virol Sin 2020）因配体截短缺末端 Glc 实测缺 81/169/170，取实测子集作回收分母。", "contact_geometry_verified": true, "note": "Rotateq 株 P[8]，chain A 构建体 163 aa，局部编号 = VP4 编号 − 63（实测，非 64）。配体只建模 4 个糖、端基缺失，可作结合模式参考，不可作重对接验证靶标。"},
+          {"pdb": "6K2N", "state": "holo", "ligand": "core-2 三糖", "chain": "B", "resolution": null, "ligand_residues": 3, "ligand_complete": true, "stereo_checked": true, "contacting_chain": "B", "contact_residues": [167, 169, 170, 172, 174, 185, 209, 212], "contact_offset": 63, "contact_source": "本框架 contacts 命令 PDB ≤4 Å 实测（链 B，offset 63）；文献登记集 [81,167,169,170,171,172,174,185,209,212]（Virol Sin 2020）因糖截短实测缺 81/171，取实测子集作回收分母。", "contact_geometry_verified": true, "note": "截短 core-2 三糖，用于对接复现与位点定义。取受体必须用链 B：链 A 不与糖接触。"}
+        ],
+        "reference_residues": {"81": "W", "167": "L", "174": "W", "184": "T", "185": "T", "209": "R", "212": "E", "216": "N"},
+        "expected_hbga": ["H type 1", "LNFP1", "mucin core 2"],
+        "forbidden_hbga": ["A 型三糖", "B 型三糖"],
+        "domain_start": 26,
+        "n_complex_structures": 2,
+        "conformational_flexibility": "rigid",
+        "numbering_offset": 63
+      },
+      "P[6]": {
+        "genogroup": "P[II]",
+        "site": "site_3",
+        "templates": [
+          {"pdb": "5VX9", "state": "holo", "ligand": "LNFP1（BGC-GAL-NAG-GAL-FUC 五糖）", "chain": "A", "resolution": 1.82, "ligand_residues": 5, "ligand_complete": true, "stereo_checked": true, "contacting_chain": "A", "note": "RV3 株 P[6]；本组唯一完整 LNFP1 复合物，糖数最多，是最严格的对接验证靶标。"},
+          {"pdb": "5VX8", "state": "apo", "ligand": null, "chain": "A", "resolution": 1.6, "note": "apo 态，仅用于构象比较，不作亲和力结论的模板。"}
+        ],
+        "reference_residues": {"167": "L", "169": "H", "174": "W", "184": "T", "185": "T", "209": "R", "212": "E"},
+        "expected_hbga": ["LNFP1", "LNnT"],
+        "forbidden_hbga": ["A 型三糖", "B 型三糖"],
+        "domain_start": 26,
+        "n_complex_structures": 1,
+        "conformational_flexibility": "rigid",
+        "numbering_offset": 0,
+        "neonate_marker": "169H"
+      },
+      "P[9]": {
+        "genogroup": "P[III]",
+        "site": "site_1",
+        "templates": [
+          {"pdb": "5CB7", "state": "holo", "ligand": "A 型三糖", "chain": "A", "resolution": 1.9, "ligand_residues": 3, "ligand_complete": true, "stereo_checked": true, "contacting_chain": "A", "contact_residues": [101, 187, 188, 189, 190, 191], "contact_offset": 0, "contact_source": "本框架 contacts 命令 PDB ≤4 Å 实测（配体链 B 的 A2G/FUC/GAL 接触蛋白链 B，offset 0）；另有链 C/D 游离 A 三糖 A2G/FUC/GLA。", "contact_geometry_verified": true, "note": "A 型 HBGA 三糖复合物。"}
+        ],
+        "reference_residues": {"101": "R", "144": "I", "146": "L", "155": "Y", "187": "S", "188": "Y", "189": "Y", "190": "L", "191": "T"},
+        "expected_hbga": ["A 型三糖", "H type 1"],
+        "forbidden_hbga": ["LNFP1"],
+        "domain_start": 26,
+        "n_complex_structures": 1,
+        "conformational_flexibility": "rigid"
+      },
+      "P[14]": {
+        "genogroup": "P[III]",
+        "site": "site_1",
+        "templates": [
+          {"pdb": "4DRV", "state": "holo", "ligand": "A 型三糖", "chain": "A", "resolution": 2.2, "ligand_residues": 3, "ligand_complete": true, "stereo_checked": true, "contacting_chain": "A", "contact_residues": [101, 144, 187, 188, 189, 190, 191], "contact_offset": 0, "contact_source": "本框架 contacts 命令 PDB ≤4 Å 实测（链 A，offset 0）；实测另含 173 一位点外接触未纳入（接触集须为位点残果子集）。", "contact_geometry_verified": true, "note": "HAL1166 株 P[14]（VP4 全长 GenBank L20875）。"},
+          {"pdb": "4DRR", "state": "holo", "ligand": "A 型三糖", "chain": "A", "resolution": null, "ligand_residues": 3, "ligand_complete": true, "stereo_checked": true, "contacting_chain": "A", "note": "同型重复结构，用于估计型别内构象差异。"},
+          {"pdb": "4DS0", "state": "apo", "ligand": null, "chain": "A", "resolution": null, "note": "apo 态，仅用于诱导契合比较。"}
+        ],
+        "reference_residues": {"101": "R", "144": "I", "146": "L", "155": "Y", "187": "S", "188": "Y", "189": "Y", "190": "L"},
+        "expected_hbga": ["A 型三糖", "H type 1"],
+        "forbidden_hbga": ["LNFP1"],
+        "domain_start": 26,
+        "n_complex_structures": 2,
+        "conformational_flexibility": "induced_fit"
+      }
+    }
+  },
+  "VP1": {
+    "target": "VP1 P 结构域（全长 VP1 编号，本地编号 = 全长 − 224）",
+    "sites": {
+      "site_1": {
+        "residues": [342, 343, 344, 345, 346, 347, 374, 440, 441, 442, 443, 444],
+        "hbga": ["H type 1", "A 型三糖", "B 型三糖", "Lewis"],
+        "forbidden_hbga": [],
+        "note": "α-Fuc 结合界面；GII.4 中 D374 与岩藻糖形成氢键网络"
+      },
+      "site_2": {
+        "residues": [389, 390, 391, 392, 393, 394, 395, 396],
+        "hbga": ["Lewis 型糖链"],
+        "forbidden_hbga": [],
+        "note": "与 site_1 协同调节 Lewis 抗原亲和"
+      }
+    },
+    "genotypes": {
+      "GII.4": {
+        "site": "site_1",
+        "templates": [
+          {"pdb": "2OBR", "state": "holo", "ligand": "A 型三糖", "chain": "A", "resolution": null, "ligand_residues": 3, "ligand_complete": true, "stereo_checked": true, "contacting_chain": "A"}
+        ],
+        "reference_residues": {"343": "S", "344": "T", "345": "R", "374": "D", "442": "G"},
+        "expected_hbga": ["H type 1", "A 型三糖", "B 型三糖"],
+        "forbidden_hbga": [],
+        "domain_start": 225,
+        "conformational_flexibility": "rigid"
+      }
+    }
+  },
+  "docking": {
+    "engine": "vina",
+    "engine_family": "general",
+    "require_carbohydrate_scoring": true,
+    "exhaustiveness": 32,
+    "n_poses": 20,
+    "seed": 20261224,
+    "box_mode": "ligand_span",
+    "box_padding": 8.0,
+    "min_box_edge": 16.0,
+    "receptor_chain_rule": "glycan_contacting",
+    "cluster_rmsd": 2.0,
+    "cluster_de": 1.0,
+    "min_confident_poses": 2,
+    "validation_rmsd_criterion": "best_of_n",
+    "validation_n_poses_considered": 5,
+    "validation_rmsd_max": 2.0,
+    "validation_min_contact_recovery": 0.8,
+    "validation_min_targets_pass": 3
+  },
+  "scoring": {
+    "decimals": 1,
+    "quantitative_methods": ["mmgbsa", "fep"],
+    "allow_ddg_from_vina": false,
+    "allow_fold_change_from_vina": false
+  },
+  "genotyping": {
+    "cutoff_nt_identity": 80.0,
+    "min_margin": 10.0,
+    "window": "VP8*（VP4 5' 端高变区）",
+    "require_sequence_evidence": true,
+    "require_peak_trace_for_external_labels": true,
+    "duplicate_identity": 99.0
+  },
+  "claims": {
+    "allowed": [
+      "共享位点的残基身份与型别差异",
+      "单结构条件下的构象可塑性描述",
+      "实验结构已证实的糖结合模式",
+      "同源建模的适用范围与不确定性"
+    ],
+    "forbidden": [
+      "由对接打分推断宿主范围",
+      "由对接打分推断组织嗜性或免疫逃逸",
+      "由对接打分给出亲和力倍数",
+      "为每个基因型各设一个口袋"
+    ],
+    "forbidden_keywords": ["宿主范围", "组织嗜性", "免疫逃逸", "致病性改变", "跨种传播能力", "倍", "独立口袋", "各自的口袋", "第二个糖结合位点"],
+    "generalization_keywords": ["所有", "普遍", "均", "一致规律", "共同规律"],
+    "min_strains_for_generalization": 2
+  }
+}

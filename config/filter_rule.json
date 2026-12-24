@@ -1,0 +1,8 @@
+{
+  "molprobity_max": 2.5,
+  "rama_allowed_min": 85,
+  "core_jaccard_min": 0.6,
+  "pocket_volume_tol": 0.35,
+  "pocket_plddt_min": 70,
+  "fucose_contact_cutoff_A": 4.0
+}

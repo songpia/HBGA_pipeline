@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Conda / local environments
+.conda/
+env/
+
+# 运行产物（CI 会单独上传 output/）
+output/
+*.log
+*.pdbqt
+*.mol2
+*.sdf
+*.xyz
+
+# Vina-Carb 解压目录与编译产物；保留 tools/vina_carb_src/vina-carb_1.0.tgz
+tools/vina_carb_src/src/
+tools/vina_carb_src/**/*.o
+tools/vina_carb_src/**/*.a
+tools/vina_carb_src/**/vina-carb
+tools/vina_carb_src/**/vina_split
+
+# 系统文件
+.DS_Store
+Thumbs.db

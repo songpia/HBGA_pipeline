@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""检查 Vina-Carb 重对接结果、CHI 日志证据和糖原子名保留情况。
+
+用法：
+    python tools/check_redock_gate.py \
+        --json output/redock_validation.json \
+        --output-dir output/redock_validation
+
+默认只报告，不因为 RMSD/接触回收未达标而失败。CI 中可通过环境变量开启硬闸门：
+    REQUIRE_GATE=true
+    REQUIRE_CHI_EVIDENCE=true
+    REQUIRE_NONZERO_CHI=true
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+# Vina-Carb 1.0 的表头分两行：
+#   mode | affinity | chi | affinity | dist from best mode
+#        | (kcal/mol) | energy | - chi | rmsd l.b. | rmsd u.b.
+CHI_HEADER_RE = re.compile(
+    r"mode\s*\|\s*affinity\s*\|\s*chi\s*\|", re.IGNORECASE
+)
+CHI_ENERGY_SUBHEADER_RE = re.compile(
+    r"\(kcal/mol\)\s*\|\s*energy\s*\|\s*-?\s*chi", re.IGNORECASE
+)
+CHI_STDOUT_RE = re.compile(
+    r"BEFORE corresponding chi_energy:\s*([-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)"
+)
+# Vina 1.1.2 结果表：mode, affinity, chi energy, affinity-chi, rmsd lb, rmsd ub。
+TABLE_ROW_RE = re.compile(
+    r"^\s*\d+\s+[-+]?\d+(?:\.\d+)?\s+"
+    r"([-+]?\d+(?:\.\d+)?)\s+[-+]?\d+(?:\.\d+)?"
+)
+SUGAR_ATOM_NAMES = {
+    "C1", "C2", "C3", "C4", "C5", "O1", "O2", "O3", "O4", "O5", "N2",
+}
+
+
+def env_bool(name: str, default: bool = False) -> bool:
+    return os.getenv(name, str(default)).strip().lower() in {
+        "1", "true", "yes", "on",
+    }
+
+
+def scan_vina_carb_log(log_path: Path) -> dict:
+    text = log_path.read_text(encoding="utf-8", errors="ignore")
+    chi_values: list[float] = []
+
+    for line in text.splitlines():
+        match = TABLE_ROW_RE.match(line)
+        if match:
+            try:
+                chi_values.append(float(match.group(1)))
+            except ValueError:
+                pass
+
+    for match in CHI_STDOUT_RE.finditer(text):
+        try:
+            chi_values.append(float(match.group(1)))
+        except ValueError:
+            pass
+
+    return {
+        "log": str(log_path),
+        "version_ok": "Vina-Carb 1.0" in text,
+        "chi_header_ok": bool(
+            CHI_HEADER_RE.search(text) and CHI_ENERGY_SUBHEADER_RE.search(text)
+        ),
+        "chi_value_count": len(chi_values),
+        "chi_abs_max": max((abs(v) for v in chi_values), default=0.0),
+        "nonzero_chi": any(abs(v) > 1e-6 for v in chi_values),
+    }
+
+
+def scan_ligand_pdbqt(pdbqt_path: Path) -> list[str]:
+    if not pdbqt_path.exists():
+        return []
+    names: set[str] = set()
+    for line in pdbqt_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        if not line.startswith(("ATOM", "HETATM")):
+            continue
+        # PDB 固定列：原子名位于第 13–16 列（0-based 12:16）。
+        name = line[12:16].strip()
+        if name in SUGAR_ATOM_NAMES:
+            names.add(name)
+    return sorted(names)
+
+
+def write_markdown_summary(path: Path, payload: dict) -> None:
+    lines = [
+        "# Vina-Carb 重对接闸门检查",
+        "",
+        f"- 引擎：`{payload.get('engine', 'unknown')}`",
+        f"- 通过靶标：**{payload.get('n_pass', 0)}/{payload.get('n_total', 0)}**"
+        f"（要求至少 {payload.get('min_pass', 3)} 个）",
+        f"- 硬闸门：{'开启' if payload.get('require_gate') else '仅报告'}",
+        f"- CHI 日志证据：{'要求' if payload.get('require_chi_evidence') else '未强制'}",
+        f"- 非零 CHI 能量：{'要求' if payload.get('require_nonzero_chi') else '未强制'}",
+        "",
+        "## 靶标结果",
+        "",
+        "| PDB | RMSD best5 (Å) | RMSD | 接触回收 | 接触数 | 错误 |",
+        "|---|---:|---|---:|---:|---|",
+    ]
+    for row in payload.get("results", []):
+        if row.get("error"):
+            lines.append(
+                f"| {row.get('pdb', '?')} | - | 错误 | - | - | "
+                f"{str(row.get('error')).replace('|', '/')} |"
+            )
+            continue
+        lines.append(
+            f"| {row.get('pdb', '?')} | {row.get('rmsd_best5_A', '-')} | "
+            f"{'通过' if row.get('rmsd_pass') else '未过'} | "
+            f"{row.get('contact_recovery', '-')} | "
+            f"{row.get('contact_recovered', '-')}/{row.get('contact_total', '-')} | - |"
+        )
+
+    lines.extend(["", "## CHI 与糖原子名证据", "", "| 靶标 | 版本 | CHI 表头 | CHI 值数 | 最大绝对值 | 非零 | 糖原子名 |",
+                  "|---|---|---|---:|---:|---|---|"])
+    for evidence in payload.get("evidence", []):
+        atoms = ", ".join(evidence.get("sugar_atom_names", [])) or "未识别"
+        lines.append(
+            f"| {evidence.get('pdb', '?')} | "
+            f"{'是' if evidence.get('version_ok') else '否'} | "
+            f"{'是' if evidence.get('chi_header_ok') else '否'} | "
+            f"{evidence.get('chi_value_count', 0)} | "
+            f"{evidence.get('chi_abs_max', 0.0):.6g} | "
+            f"{'是' if evidence.get('nonzero_chi') else '否'} | {atoms} |"
+        )
+
+    if payload.get("failures"):
+        lines.extend(["", "## 失败项", ""])
+        lines.extend(f"- {item}" for item in payload["failures"])
+
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="检查 Vina-Carb 重对接结果")
+    parser.add_argument("--json", default="output/redock_validation.json")
+    parser.add_argument("--output-dir", default="output/redock_validation")
+    parser.add_argument("--min-pass", type=int, default=3)
+    parser.add_argument("--require-gate", action="store_true",
+                        default=env_bool("REQUIRE_GATE", False))
+    parser.add_argument("--require-chi-evidence", action="store_true",
+                        default=env_bool("REQUIRE_CHI_EVIDENCE", False))
+    parser.add_argument("--require-nonzero-chi", action="store_true",
+                        default=env_bool("REQUIRE_NONZERO_CHI", False))
+    args = parser.parse_args()
+
+    json_path = Path(args.json)
+    out_dir = Path(args.output_dir)
+    failures: list[str] = []
+
+    if not json_path.exists():
+        failures.append(f"缺少结果文件：{json_path}")
+        data = {"config": {}, "results": [], "n_pass": 0}
+    else:
+        data = json.loads(json_path.read_text(encoding="utf-8"))
+
+    results = data.get("results", [])
+    n_pass = int(data.get("n_pass", 0))
+    n_total = len(results)
+
+    if args.require_gate:
+        if n_pass < args.min_pass:
+            failures.append(
+                f"通过靶标 {n_pass}/{n_total}，少于要求的 {args.min_pass}"
+            )
+        for row in results:
+            pdb = row.get("pdb", "?")
+            if row.get("error"):
+                failures.append(f"{pdb} 运行失败：{row['error']}")
+                continue
+            if not row.get("rmsd_pass"):
+                failures.append(
+                    f"{pdb} RMSD 未过：{row.get('rmsd_best5_A')} Å"
+                )
+            if not row.get("contact_pass"):
+                failures.append(
+                    f"{pdb} 接触回收未过：{row.get('contact_recovery')}"
+                )
+
+    evidence = []
+    if out_dir.exists():
+        for case_dir in sorted(p for p in out_dir.iterdir() if p.is_dir()):
+            log_path = case_dir / "vina_carb.log"
+            pdbqt_path = case_dir / "ligand.pdbqt"
+            item = {
+                "pdb": case_dir.name,
+                "log_exists": log_path.exists(),
+                "sugar_atom_names": scan_ligand_pdbqt(pdbqt_path),
+            }
+            if log_path.exists():
+                item.update(scan_vina_carb_log(log_path))
+            else:
+                item.update({
+                    "version_ok": False,
+                    "chi_header_ok": False,
+                    "chi_value_count": 0,
+                    "chi_abs_max": 0.0,
+                    "nonzero_chi": False,
+                })
+            evidence.append(item)
+
+            if args.require_chi_evidence:
+                if not log_path.exists():
+                    failures.append(f"{case_dir.name} 缺少 vina_carb.log")
+                else:
+                    if not item["version_ok"]:
+                        failures.append(
+                            f"{case_dir.name} 日志未识别到 Vina-Carb 版本标识"
+                        )
+                    if not item["chi_header_ok"]:
+                        failures.append(
+                            f"{case_dir.name} 日志缺少 chi energy 结果表"
+                        )
+                    if not item["sugar_atom_names"]:
+                        failures.append(
+                            f"{case_dir.name} 的 ligand.pdbqt 未保留标准糖原子名"
+                        )
+            if args.require_nonzero_chi and not item["nonzero_chi"]:
+                failures.append(
+                    f"{case_dir.name} 未发现非零 CHI 能量；"
+                    "需检查糖环识别、糖苷键扭转和 VINA_CARB 数据路径"
+                )
+    elif args.require_chi_evidence:
+        failures.append(f"缺少重对接输出目录：{out_dir}")
+
+    payload = {
+        "engine": data.get("config", {}).get("engine"),
+        "n_pass": n_pass,
+        "n_total": n_total,
+        "min_pass": args.min_pass,
+        "require_gate": args.require_gate,
+        "require_chi_evidence": args.require_chi_evidence,
+        "require_nonzero_chi": args.require_nonzero_chi,
+        "results": results,
+        "evidence": evidence,
+        "failures": failures,
+    }
+
+    summary_json = Path("output/redock_gate_summary.json")
+    summary_md = Path("output/redock_gate_summary.md")
+    summary_json.parent.mkdir(parents=True, exist_ok=True)
+    summary_json.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    write_markdown_summary(summary_md, payload)
+
+    print(f"[gate] {n_pass}/{n_total} 靶标通过；证据目录 {len(evidence)} 个")
+    for item in evidence:
+        print(
+            f"[evidence] {item['pdb']}: version={item.get('version_ok')}, "
+            f"chi_header={item.get('chi_header_ok')}, "
+            f"chi_values={item.get('chi_value_count')}, "
+            f"nonzero={item.get('nonzero_chi')}, "
+            f"sugar_atoms={','.join(item.get('sugar_atom_names', [])) or 'none'}"
+        )
+    if failures:
+        print("\n[gate] 失败项：", file=sys.stderr)
+        for failure in failures:
+            print(f" - {failure}", file=sys.stderr)
+        return 1
+
+    print("[gate] 检查通过（或当前为仅报告模式）。")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
