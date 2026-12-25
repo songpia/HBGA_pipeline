@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -113,7 +114,16 @@ def main() -> int:
         default="config/redock/targets.yaml",
         help="YAML target config used to define expected instances",
     )
+    parser.add_argument(
+        "--only",
+        default=os.environ.get("ONLY_INSTANCE", ""),
+        help="Comma list of instances actually requested; others are marked skipped "
+             "(default from env ONLY_INSTANCE)",
+    )
     args = parser.parse_args()
+    only_set = {
+        x.strip().upper() for x in (args.only or "").split(",") if x.strip()
+    } or None
 
     root = Path(args.input_root)
     if not root.exists():
@@ -176,6 +186,7 @@ def main() -> int:
             item.setdefault("config_ligand_chains", cfg.get("ligand_chains"))
             results.append(item)
         else:
+            skipped = bool(only_set) and key not in only_set
             results.append(
                 {
                     "target_id": target_id,
@@ -183,7 +194,9 @@ def main() -> int:
                     "parent_target_id": cfg.get("parent_target_id"),
                     "ligand_chains": cfg.get("ligand_chains"),
                     "note": cfg.get("note", ""),
-                    "error": "Matrix job did not upload a result.json",
+                    "status": "skipped" if skipped else "missing",
+                    "skipped": skipped,
+                    **({} if skipped else {"error": "Matrix job did not upload a result.json"}),
                 }
             )
 
@@ -202,10 +215,15 @@ def main() -> int:
             and r.get("contact_pass") is True
         )
 
+    def is_skipped(r: dict) -> bool:
+        return r.get("status") == "skipped" or r.get("skipped") is True
+
     n_pass = sum(1 for r in results if is_pass(r))
     n_completed = sum(1 for r in results if r.get("status") == "completed")
     n_failed = sum(1 for r in results if _is_error_item(r))
     n_prepared = sum(1 for r in results if r.get("status") == "prepared")
+    n_skipped = sum(1 for r in results if is_skipped(r))
+    n_evaluated = len(results) - n_skipped
 
     payload = {
         "config": {
@@ -230,6 +248,8 @@ def main() -> int:
             "target_source": args.config,
         },
         "n_targets": len(results),
+        "n_evaluated": n_evaluated,
+        "n_skipped": n_skipped,
         "n_completed": n_completed,
         "n_prepared": n_prepared,
         "n_failed": n_failed,

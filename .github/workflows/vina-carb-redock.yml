@@ -200,6 +200,8 @@ jobs:
           fi
 
       - name: Merge results
+        env:
+          ONLY_INSTANCE: ${{ github.event_name == 'workflow_dispatch' && inputs.only_pdb || '' }}
         run: |
           python tools/merge_redock_results.py
 

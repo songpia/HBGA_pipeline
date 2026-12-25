@@ -147,6 +147,7 @@ def write_markdown_summary(path: Path, payload: dict) -> None:
         f"- 引擎：`{payload.get('engine', 'unknown')}`",
         f"- 通过靶标：**{payload.get('n_pass', 0)}/{payload.get('n_total', 0)}**"
         f"（要求至少 {payload.get('min_pass', 3)} 个）",
+        f"- 本次未运行的实例：{payload.get('n_skipped', 0)} 个（不计入分母）",
         f"- 硬闸门：{'开启' if payload.get('require_gate') else '仅报告'}",
         f"- CHI 日志证据：{'要求' if payload.get('require_chi_evidence') else '未强制'}",
         f"- 非零 CHI 能量：{'要求' if payload.get('require_nonzero_chi') else '未强制'}",
@@ -157,6 +158,10 @@ def write_markdown_summary(path: Path, payload: dict) -> None:
         "|---|---:|---|---:|---:|---:|---:|---|",
     ]
     for row in payload.get("results", []):
+        if row.get("status") == "skipped" or row.get("skipped") is True:
+            label = row.get("target_id") or row.get("pdb", "?")
+            lines.append(f"| {label} | - | - | 未运行 | - | - | - | 本次 only 过滤跳过 |")
+            continue
         if row.get("error"):
             lines.append(
                 f"| {row.get('pdb', '?')} | - | - | 错误 | - | - | - | "
@@ -238,20 +243,23 @@ def main() -> int:
             failures.append(f"缺少结果文件：{json_path}")
 
     results = data.get("results", [])
+
+    def _skipped(row):
+        return row.get("status") == "skipped" or row.get("skipped") is True
+
+    evaluated = [row for row in results if not _skipped(row)]
+    skipped = [row for row in results if _skipped(row)]
     n_pass = int(data.get("n_pass", 0))
-    if not n_pass and results:
-        n_pass = sum(
-            1 for row in results
-            if row.get("rmsd_pass") and row.get("contact_pass")
-        )
-    n_total = len(results)
+    n_pass = sum(1 for row in evaluated if row.get("rmsd_pass") and row.get("contact_pass"))
+    n_total = len(evaluated)
+    min_pass = min(args.min_pass, n_total) if n_total else args.min_pass
 
     if args.require_gate:
-        if n_pass < args.min_pass:
+        if n_pass < min_pass:
             failures.append(
-                f"通过靶标 {n_pass}/{n_total}，少于要求的 {args.min_pass}"
+                f"通过靶标 {n_pass}/{n_total}，少于要求的 {min_pass}"
             )
-        for row in results:
+        for row in evaluated:
             pdb = row.get("pdb", "?")
             name = f"{row.get('target_id') or pdb}/{row['ligand_chain']}" if row.get("ligand_chain") else pdb
             if row.get("error"):
@@ -328,7 +336,8 @@ def main() -> int:
         "contact_recovery_min": data.get("config", {}).get("contact_recovery_min"),
         "n_pass": n_pass,
         "n_total": n_total,
-        "min_pass": args.min_pass,
+        "n_skipped": len(skipped),
+        "min_pass": min_pass,
         "require_gate": args.require_gate,
         "require_chi_evidence": args.require_chi_evidence,
         "require_nonzero_chi": args.require_nonzero_chi,
@@ -345,7 +354,9 @@ def main() -> int:
     )
     write_markdown_summary(summary_md, payload)
 
-    print(f"[gate] {n_pass}/{n_total} 靶标通过；证据目录 {len(evidence)} 个")
+    print(f"[gate] {n_pass}/{n_total} 靶标通过"
+          + (f"（另有 {len(skipped)} 个实例本次未运行，已排除）" if skipped else "")
+          + f"；证据目录 {len(evidence)} 个")
     for item in evidence:
         print(
             f"[evidence] {item.get('label') or item['pdb']}: "
