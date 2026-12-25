@@ -181,7 +181,9 @@ function Resolve-RunId {
     }
     $runs = Invoke-Api -Path "/repos/$Owner/$Repo/actions/runs?per_page=1"
     if ($runs.workflow_runs.Count -eq 0) { throw "仓库里还没有任何 run。" }
-    return [long]$runs.workflow_runs[0].id
+    $latest = [long]$runs.workflow_runs[0].id
+    Set-Content -Path $StateFile -Value $latest -Encoding ASCII
+    return $latest
 }
 
 function Get-RunInfo {
@@ -212,7 +214,7 @@ function Show-Status {
     param([long]$Id)
     $run = Get-RunInfo -Id $Id
     Write-Host ""
-    Write-Host ("[run] #{0} {1}" -f $run.run_number, $run.display_title)
+    Write-Host ("[run] id={0} #{1} {2}" -f $run.id, $run.run_number, $run.display_title)
     Write-Host ("[run] status={0} conclusion={1}" -f $run.status, $run.conclusion)
     Write-Host ("[run] elapsed={0}" -f (Format-Duration $run.run_started_at $run.completed_at))
     Write-Host ""
