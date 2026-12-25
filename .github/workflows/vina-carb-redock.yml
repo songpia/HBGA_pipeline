@@ -1,8 +1,9 @@
 ﻿name: Vina-Carb redock validation
 
 on:
-  push:
-    branches: [main]
+  # 只在手动/本地脚本（tools/run_redock_ci.ps1）触发时运行。
+  # 去掉 push 触发：每次提交文档/配置都会白烧 5 个实例的 Actions 分钟（约 130 分钟/次），
+  # 免费额度耗尽后所有 job 会以 "billing" 失败（0 步、6 秒结束）。
   workflow_dispatch:
     inputs:
       enforce_gate:
