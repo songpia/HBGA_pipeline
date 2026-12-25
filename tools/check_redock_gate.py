@@ -153,13 +153,13 @@ def write_markdown_summary(path: Path, payload: dict) -> None:
         "",
         "## 靶标结果",
         "",
-        "| PDB | 糖环核心 RMSD (Å) | 全原子 RMSD (Å) | 判据 | 接触回收 | 接触数 | 错误 |",
-        "|---|---:|---:|---|---:|---:|---|",
+        "| PDB | 糖环核心 RMSD (Å, 最优pose) | 全原子 RMSD (Å) | 判据 | 最优pose | 接触回收 | 接触数 | 错误 |",
+        "|---|---:|---|---:|---:|---:|---:|---|",
     ]
     for row in payload.get("results", []):
         if row.get("error"):
             lines.append(
-                f"| {row.get('pdb', '?')} | - | - | 错误 | - | - | "
+                f"| {row.get('pdb', '?')} | - | - | 错误 | - | - | - | "
                 f"{str(row.get('error')).replace('|', '/')} |"
             )
             continue
@@ -168,9 +168,12 @@ def write_markdown_summary(path: Path, payload: dict) -> None:
         core = row.get("rmsd_core_best5_A", "-")
         allatom = row.get("rmsd_best5_A", "-")
         label = row.get("target_id") or row.get("label") or row.get("pdb", "?")
+        if row.get("ligand_chain"):
+            label = f"{label}/{row['ligand_chain']}"
         lines.append(
             f"| {label} | {core} | {allatom} | "
             f"{'通过' if row.get('rmsd_pass') else '未过'} ({metric}) | "
+            f"{row.get('selected_pose_idx', '-')} | "
             f"{row.get('contact_recovery', '-')} | "
             f"{row.get('contact_recovered', '-')}/{row.get('contact_total', '-')} | - |"
         )
@@ -250,17 +253,18 @@ def main() -> int:
             )
         for row in results:
             pdb = row.get("pdb", "?")
+            name = f"{row.get('target_id') or pdb}/{row['ligand_chain']}" if row.get("ligand_chain") else pdb
             if row.get("error"):
-                failures.append(f"{pdb} 运行失败：{row['error']}")
+                failures.append(f"{name} 运行失败：{row['error']}")
                 continue
             if not row.get("rmsd_pass"):
                 failures.append(
-                    f"{pdb} 糖环核心 RMSD 未过：{row.get('rmsd_core_best5_A')} Å "
-                    f"(全原子 {row.get('rmsd_best5_A')} Å)"
+                    f"{name} 糖环核心 RMSD 未过：{row.get('rmsd_core_best5_A')} Å "
+                    f"(全原子 {row.get('rmsd_best5_A')} Å, pose#{row.get('selected_pose_idx')})"
                 )
             if not row.get("contact_pass"):
                 failures.append(
-                    f"{pdb} 接触回收未过：{row.get('contact_recovery')}"
+                    f"{name} 接触回收未过：{row.get('contact_recovery')}"
                 )
 
     evidence = []

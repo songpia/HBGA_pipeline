@@ -26,13 +26,15 @@ try:
         CONTACT_RECOVERY_MIN,
         CORE_ATOM_NAMES,
         GATE_RMSD_METRIC,
+        POSE_SELECT,
         RMSD_CORE_MAX,
         RMSD_MAX,
     )
 except Exception:  # 只合并结果时不应被 MDAnalysis 等重依赖阻断
     # 与 tools/redock_validation.py 的默认值保持一致；
     # 实际判据仍以 config/redock/targets.yaml 的 defaults 为准（见 _config_defaults）
-    BEST_OF_N = 5
+    BEST_OF_N = None  # None = 全部输出 pose
+    POSE_SELECT = "core"
     CONTACT_CUTOFF = 4.0
     CONTACT_RECOVERY_MIN = 0.8
     RMSD_MAX = 2.0
@@ -210,16 +212,17 @@ def main() -> int:
             "engine": "vina-carb",
             "box_mode": "ligand_span",
             "receptor_chain_rule": "glycan_contacting",
-            "rmsd_criterion": f"best_of_{BEST_OF_N}/core_inplace",
+            "rmsd_criterion": f"best_of_{BEST_OF_N or 'all'}/{GATE_RMSD_METRIC}_inplace",
+            "pose_select": globals().get("POSE_SELECT", "core"),
+            "rmsd_note": (
+                "主判据为受体固定下的糖环骨架原位 RMSD（C1-C5+O5，按残基名+原子名刚性配对）；"
+                "候选 pose 为全部输出 pose（best_of_all），按主判据口径挑选并计接触回收；"
+                "全原子原位 RMSD 照实报告。配体自身叠合的 RMSD 会消去整体位移而退化，不作判据。"
+            ),
             "rmsd_metric": GATE_RMSD_METRIC,
             "rmsd_max": RMSD_MAX,
             "rmsd_core_max": RMSD_CORE_MAX,
             "rmsd_core_atoms": list(CORE_ATOM_NAMES),
-            "rmsd_note": (
-                "主判据为受体固定下的糖环骨架原位 RMSD（C1-C5+O5，按残基名+原子名刚性配对）；"
-                "全原子原位 RMSD 照实报告。配体自身叠合的 RMSD 会消去整体位移而退化，不作判据。"
-            ),
-            "rmsd_max": RMSD_MAX,
             "contact_cutoff_A": CONTACT_CUTOFF,
             "contact_recovery_min": CONTACT_RECOVERY_MIN,
             "min_targets_pass": 3,

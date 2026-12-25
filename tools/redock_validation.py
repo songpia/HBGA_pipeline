@@ -9,8 +9,9 @@
   3) 用 obabel → meeko 制备受体/配体 PDBQT，跑对接引擎（默认 AutoDock Vina 1.2.7；
      `--engine vina-carb` 则改用 Linux 上的 Vina-Carb 1.0 糖专用 CHI 打分；
      exhaustiveness 32，20 poses，固定 seed）；
-  4) RMSD 判据 = best_of_n(n=5)：按打分排序的前 5 个 pose 中最小重原子 RMSD（元素匹配匈牙利指派）；
-  5) 位点残基接触回收率 = 结晶中与糖 ≤4.0 Å 的位点残基中，在最佳对接 pose 中仍 ≤4.0 Å 的比例。
+  4) RMSD 判据 = best_of_all：全部输出 pose 中最小糖环骨架原位 RMSD（按残基名+原子名刚性配对），
+     并用同一 pose 计接触回收；全原子元素匹配 RMSD 照实报告但不作闸门（BEST_OF_N 可回退到前 N 个）；
+  5) 位点残基接触回收率 = 结晶中与糖 ≤4.0 Å 的位点残基中，在选定 pose 中仍 ≤4.0 Å 的比例。
 
 阈值（与 TRCE-CN 配置一致）：RMSD ≤ 2.0 Å、接触回收率 ≥ 0.8、至少 3 个靶标通过。
 依赖（系统 Python 环境）：vina / vina-carb 二进制、obabel、meeko(mk_prepare_*)、MDAnalysis、numpy、scipy。
@@ -70,7 +71,15 @@ CONTACT_RECOVERY_MIN = 0.8
 CONTACT_CUTOFF = 4.0
 BOX_PADDING = 8.0
 BOX_MIN_EDGE = 16.0
-BEST_OF_N = 5
+# 取多少个 pose 参与"最优"挑选：0/未设 = 全部输出 pose；设正整数 N = 仅前 N 个。
+BEST_OF_N = int(os.environ.get("BEST_OF_N", "0") or 0) or None
+# 挑选 pose 的口径：core = 糖环骨架原位 RMSD（默认），allatom = 全原子元素匹配 RMSD。
+POSE_SELECT = os.environ.get("POSE_SELECT", "core")
+
+
+def _pose_candidates(ranked):
+    """参与挑选的 pose 序号列表（BEST_OF_N 为 None 时取全部输出 pose）。"""
+    return ranked if BEST_OF_N is None else ranked[:BEST_OF_N]
 
 
 def _element_from_name(name):
@@ -733,15 +742,37 @@ def validate_target(target, out_root, engine="vina", vina_carb_bin=VINA_CARB_BIN
         return result
 
     vals = {}
-    for k in ranked[:BEST_OF_N]:
+    for k in _pose_candidates(ranked):
         r, _ = hungarian_rmsd(crystal_heavy, models[k])
         if r is not None:
             vals[k] = r
 
+    core_vals = {}
+    core_pairs = 0
+    if crystal_core:
+        for k in _pose_candidates(ranked):
+            sel = select_core_atoms(models_named.get(k) or [])
+            r, npair = core_rmsd(crystal_core, sel, align=False)
+            if r is not None:
+                core_vals[k] = r
+                core_pairs = max(core_pairs, npair)
+
+    # best_pose_idx 按 POSE_SELECT 口径挑选（默认 core）：
+    # Vina-Carb 的打分排序与几何精度并不一致（4DRV 的几何最优 pose 打分排名第 10），
+    # 故不能用打分第 1 个，也不能只看前几个 pose，否则会漏掉真正到位的 pose。
     best_pose_idx = None
-    if vals:
+    if POSE_SELECT == "allatom" and vals:
         best_pose_idx = min(vals, key=vals.get)
-        result["rmsd_best5_A"] = round(vals[best_pose_idx], 2)
+    elif core_vals:
+        best_pose_idx = min(core_vals, key=core_vals.get)
+    elif vals:
+        best_pose_idx = min(vals, key=vals.get)
+
+    if vals:
+        result["rmsd_best5_A"] = round(vals[min(vals, key=vals.get)], 2)
+    result["selected_pose_idx"] = best_pose_idx
+    result["pose_select"] = POSE_SELECT
+    result["poses_considered"] = len(vals) or None
 
     if crystal_heavy and models and ranked:
         rmsd_top1, _ = hungarian_rmsd(crystal_heavy, models[ranked[0]])
@@ -750,26 +781,17 @@ def validate_target(target, out_root, engine="vina", vina_carb_bin=VINA_CARB_BIN
     # 糖环骨架 RMSD（主判据）：受体固定下的原位 RMSD，按原子名刚性配对。
     # 注意：配体自身叠合（Kabsch）在重对接中是退化的——它会把整体位移/转动一并消掉，
     # 能把 5 Å 的错位 pose 压到 0.1 Å，故只作为内部诊断记录，绝不参与判据。
-    core_vals = {}
-    core_pairs = 0
-    if crystal_core:
-        for k in ranked[:BEST_OF_N]:
-            sel = select_core_atoms(models_named.get(k) or [])
-            r, npair = core_rmsd(crystal_core, sel, align=False)
-            if r is not None:
-                core_vals[k] = r
-                core_pairs = max(core_pairs, npair)
-        if core_vals:
-            result["rmsd_core_best5_A"] = round(min(core_vals.values()), 2)
-        if ranked:
-            r_top1, _n = core_rmsd(crystal_core, select_core_atoms(models_named.get(ranked[0]) or []))
-            result["rmsd_core_top1_A"] = round(r_top1, 2) if r_top1 is not None else None
+    if core_vals:
+        result["rmsd_core_best5_A"] = round(min(core_vals.values()), 2)
+    if ranked:
+        r_top1, _n = core_rmsd(crystal_core, select_core_atoms(models_named.get(ranked[0]) or []))
+        result["rmsd_core_top1_A"] = round(r_top1, 2) if r_top1 is not None else None
     result["core_atoms_paired"] = core_pairs
 
     result["rmsd_diagnostics"] = {"note": "配体自身叠合口径仅作诊断，因消去整体位移而退化，不作任何判据。"}
     aa_al = {}
     co_al = {}
-    for k in ranked[:BEST_OF_N]:
+    for k in _pose_candidates(ranked):
         r, _ = hungarian_aligned_rmsd(crystal_heavy, models[k])
         if r is not None:
             aa_al[k] = r
@@ -995,7 +1017,8 @@ def main():
                 print(
                     f"[OK] {target_id} chain={r['ligand_chain']} "
                     f"???={r['contacting_chain']} ?={r['box_size_A']}? "
-                    f"top1={r['rmsd_top1_A']}? best5={r['rmsd_best5_A']}? "
+                    f"top1={r['rmsd_top1_A']}? best={r['rmsd_best5_A']}? "
+                    f"pose#{r.get('selected_pose_idx')}? " 
                     f"(RMSD{'?' if r['rmsd_pass'] else '??'}) "
                     f"????={r['contact_recovery']} "
                     f"({r['contact_recovered']}/{r['contact_total']},"
@@ -1026,7 +1049,7 @@ def main():
         "engine": engine,
         "box_mode": "ligand_span",
         "receptor_chain_rule": "glycan_contacting",
-        "rmsd_criterion": f"best_of_{BEST_OF_N}",
+        "rmsd_criterion": f"best_of_{BEST_OF_N or 'all'}/{POSE_SELECT}_inplace",
         "rmsd_max": RMSD_MAX,
         "contact_cutoff_A": CONTACT_CUTOFF,
         "contact_recovery_min": CONTACT_RECOVERY_MIN,

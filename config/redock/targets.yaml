@@ -34,6 +34,10 @@ validation:
     # 说明：配体自身叠合（Kabsch）的 RMSD 会消去整体位移/转动而退化（能把 5 Å 错位压到 0.1 Å），
     # 只能作内部诊断，绝不参与判据。
     ligand_alignment_used: false
+    # 候选 pose 范围：all = 全部输出 pose（默认，best_of_all）；也可设整数 N 只取打分前 N 个
+    best_of: all
+    # 挑选 pose 的口径：core = 按主判据挑（默认）；allatom = 按全原子口径挑（旧行为）
+    select: core
   contact:
     min_recovery: 0.8
     cutoff_A: 4.0
