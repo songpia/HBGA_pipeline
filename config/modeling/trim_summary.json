@@ -1,0 +1,20 @@
+{
+  "208162": {
+    "genotype": "P[8]",
+    "raw_len": 212,
+    "anchor_index_0based": 9,
+    "trimmed_len": 180
+  },
+  "23511021": {
+    "genotype": "P[9]",
+    "raw_len": 219,
+    "anchor_index_0based": 21,
+    "trimmed_len": 180
+  },
+  "32325041800134P249VP4F": {
+    "genotype": "P[14]",
+    "raw_len": 211,
+    "anchor_index_0based": 8,
+    "trimmed_len": 180
+  }
+}

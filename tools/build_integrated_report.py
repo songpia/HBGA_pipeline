@@ -237,9 +237,11 @@ def main():
         "HBGA 糖结合分析的三方法固化与交叉核验",
         "——轮状病毒 VP8* 型别转换的序列-结构-糖结合证据链：方法学定稿与论文级结果解读",
         [
-            "版本 v3.0 ｜ 协议 protocol_v1.yaml v1.3.0 ｜ 生成日期 2026-12-25",
-            "覆盖对象：《序列-结构-糖结合章节报告》（4 株，3×VP8* + 1×VP1）与重对接验证数据集（5 个晶体复合物）",
-            "代码与配置：tools/build_integrated_report.py、tools/protocol_audit.py、tools/cross_method_analysis.py、tools/plot_protocol_figures.py",
+            "版本 v3.2 ｜ 协议 protocol_v1.yaml v1.3.3 ｜ 生成日期 2026-12-26",
+            "覆盖对象：《序列-结构-糖结合章节报告》（4 株，3×VP8* + 1×VP1）、重对接验证数据集（5 个晶体复合物）、"
+            "跨型别晶体样本（21 个复合物 / 43 条链）",
+            "代码与配置：tools/{build_integrated_report, protocol_audit, cross_method_analysis, plot_protocol_figures, "
+            "site_fingerprint, residue_numbering_map, hbga_complex_survey, hbga_site_frame, field_pocket_contacts, plot_site_matrix}.py",
         ],
     )
 
@@ -371,11 +373,12 @@ def main():
               "其 LeY-HBGA 对接打分为 −5.51 kcal/mol，岩藻糖接触成立（CONFIDENT），证据等级 IN-SILICO_A。"
               "同一套方法在诺如 VP1 上给出「单点核心突变 + 少量功能位点」的相似格局，说明该方法不依赖轮状病毒特有的结构特征，具备跨病原体复用性——"
               "这正是用户要求的「配置驱动、跨病原体可复用」架构在结果层面的体现。")
-    h2(doc, "3.3 编号体系冲突（审计提示项 P09）")
-    para(doc, "方法 C 的核心口袋残基按 6K2O 原编号给出（154/155/172/174/184/185/209/212/216），"
+    h2(doc, "3.3 编号体系冲突（审计提示项 P09）：已在 4.6 节收口")
+    para(doc, "方法 C 的核心口袋残基按 6K2O 编号给出（154/155/172/174/184/185/209/212/216），"
               "而方法 A/B 的接触指纹与 TRCE-CN 位点体系使用另一套编号与位点归属（site 1/2/3）。"
-              "两套编号目前**未做逐残基对齐**，审计以「提示级（info）」登记而不阻断——因为它不影响各自方法内部的自洽性，"
-              "但会影响「两份报告同一残基是否同一残基」的合并叙述。本报告的处理是：并列呈现两套编号、不做跨体系等同断言（见第八章）。")
+              "本轮已把两套编号逐列对齐（见 4.6 节）：在 VP4 公共编号框架下，章节的 9 残基集与 P[9] 真实界面仅 1 个残基相交，"
+              "场毒序列自身还存在 17–30 位的整体偏移。因此本报告的处理是：**并列呈现两套编号、不做跨体系等同断言**，"
+              "并在 4.6 节给出逐残基对照表与场毒编号偏移的量化证据。")
 
     # ================= 四、结构层 =================
     h1(doc, "四、结构层结果与解读")
@@ -451,6 +454,110 @@ def main():
               "P[9] 的真实结合发生在 site 1。因此这三个突变目前只能表述为「位于 P[8] 参考位点区、其与 P[9] 真实界面的对应关系待序列对齐后确定」，"
               "不得再表述为「直接削弱 A 型结合」。反过来看，第五章「P[9] 的 A 型结合整体上移 1.6–2.9 kcal/mol」这一能量观察并不依赖突变归属，"
               "仍然成立——两者是不同层级的证据：能量是现象，突变归属是机制，后者必须等位点对齐后才能下结论。")
+
+    # ================= 4.6 / 4.7 / 4.8 本轮新增实测 =================
+    import json as _json
+    _nm_path = froot / "analysis" / "residue_numbering_map.json"
+    _sf_path = froot / "analysis" / "hbga_site_frame.json"
+    _fp_path = froot / "analysis" / "field_pocket_contacts.json"
+    nm = _json.loads(_nm_path.read_text(encoding="utf-8")) if _nm_path.exists() else None
+    sf = _json.loads(_sf_path.read_text(encoding="utf-8")) if _sf_path.exists() else None
+    fp = _json.loads(_fp_path.read_text(encoding="utf-8")) if _fp_path.exists() else None
+
+    h2(doc, "4.6 编号对照收口（P09）：P[8] site 2 与 P[9] site 1 不是同一批残基")
+    if nm:
+        al = nm["alignment"]
+        para(doc, f"以晶体自身编号为锚（5CB7 的 PDB 编号即 VP4 编号，6K2O 编号 + 63 归一到 VP4 编号），"
+                  f"对两条 VP8* 序列做全局比对：比对列 {al['n_columns']}，可配 {al['n_matched']}，"
+                  f"同源率 {al['identity_pct']}%，indel {al['n_indels']} 处。"
+                  "这一步的价值不是相似度本身，而是把「章节报告用的 9 个核心残基」逐号落到 P[9] 的真实界面上看它们对应到哪里。")
+        rows = []
+        for x in nm["p8_site2_to_k8"]:
+            rows.append([f"{x['p8_aa'] or '—'}{x['p8_vp4']}",
+                         f"{x['k8_aa'] or '—'}{x['k8_vp4'] or '—'}",
+                         "是" if x["identity"] else "否",
+                         "**命中**" if x["in_k8_site1"] else "不命中"])
+        table(doc, "章节 9 个「核心口袋残基」在 P[9] 同源位置上的对应（VP4 公共编号）",
+              ["P[8] 参考残基", "P[9]（K8）同源位置", "同源残基一致", "是否落在 K8 site 1 接触集"],
+              rows, widths=[4.2, 4.6, 3.4, 4.6], size=8.6,
+              note="数据：analysis/residue_numbering_map.json；命令 python tools/residue_numbering_map.py。"
+                   "比对以晶体 CA 坐标为序列来源，避免 FASTA 起点差异引入的编号漂移。")
+        s = nm["summary"]
+        para(doc, f"读数是干净的：9 个残基里只有 **{len(s['p8_site2_hitting_k8_site1'])} 个**"
+                  f"（P[8] 154 ↔ K8 Y155）落在 K8 的 site 1 接触集内，其余 8 个分散在 site 1 周边的环区与非接触面；"
+                  f"反向映射也印证同一件事——K8 site 1 的 9 个残基对应到 P[8] 编号为 "
+                  f"{'/'.join(str(x) for x in s['k8_site1_as_p8_vp4'])}，与章节的 9 残基集只有 154 一列相交。"
+                  "因此「P[9] 的核心口袋 = 154/155/172/174/184/185/209/212/216」在编号层面就不成立，"
+                  "不是构象差异，而是**位点不同**。")
+        para(doc, "场毒一侧还有一处必须写明的技术缺陷：output/hbga_vp8.fasta 里三株的 VP8* 序列"
+                  "（208162：212 aa；23511021：219 aa；32325041800134P249VP4F：211 aa）在 N 端都带一段非 VP8* 片段"
+                  "（如 23511021 起始为「FFFPPPPVDHG」，直到第 24 位才出现高度保守基序 PILDGPYQP；参考序列该基序在第 42 位）。"
+                  "换言之，场毒内部残基编号相对 VP4 公共编号存在约 17–30 位的整体偏移。"
+                  "**「A174S / S185T / I209M」这三个标签是按场毒自身编号写的，不能直接当作 VP4 174/185/209 读**，"
+                  "这条已登记为待办 P14（回核苷酸层重抽 VP8* 并确认读框）。")
+
+    h2(doc, "4.7 跨型别验证：21 个晶体复合物的界面接触矩阵")
+    if sf:
+        recs = sf["records"]
+        from collections import Counter
+        cnt = Counter(r["site"] for r in recs)
+        para(doc, f"单个位点再准，也需要跨型别的横向证据。本轮从 RCSB 批量抓取并实测了 "
+                  f"{len({r['pdb'] for r in recs})} 个 VP8*–糖复合物（{len(recs)} 条蛋白链），"
+                  "全部用同一把尺子：≤4.0 Å 重原子接触、剔氢、以晶体原编号计算，再按序列比对换算到 VP4 公共编号。"
+                  f"结果是 site 1 支系 {cnt.get('site1', 0)} 条链、site 2 支系 {cnt.get('site2', 0)} 条链、"
+                  f"同源率不足或几何异常未能归位 {cnt.get('other', 0)} 条链。")
+        key = []
+        for r in sf["records"]:
+            if r["pdb"] in ("5CB7", "4DRV", "4DS0", "3SIT", "6K2O", "6K2N",
+                            "5VX5", "5VX9", "5VKS", "5VKI", "9JAK"):
+                key.append([r["pdb"], r["genotype"] or "—", r["site"],
+                            "/".join(str(x) for x in r["contacts_vp4"])])
+        # 同一条目只保留一条链，避免表中重复
+        seen, rows2 = set(), []
+        for r in key:
+            if r[0] in seen:
+                continue
+            seen.add(r[0]); rows2.append(r)
+        table(doc, "跨型别界面接触集（VP4 公共编号，≤4.0 Å）",
+              ["PDB", "基因型", "位点归属", "实测接触残基（VP4 编号）"],
+              rows2, widths=[2.4, 3.0, 3.2, 10.2], size=8.2,
+              note="数据：analysis/hbga_site_frame.json；抓取与实测：python tools/hbga_complex_survey.py + tools/hbga_site_frame.py。"
+                   "site 1 = {101,144,146,155,187,188,189,190,191}；site 2 = {81,167,169–172,174,184,185,209,212,216}；"
+                   "命中 ≥4 个锚点残基才判归位。")
+        figure(doc, froot / "analysis" / "figures" / "hbga_site_matrix.png",
+               "轮状病毒 VP8*–HBGA 界面接触矩阵。每行一个晶体复合物（取接触最多的一条链），"
+               "每列一个 VP4 公共编号位置，蓝色为 ≤4.0 Å 重原子接触；红框为 site 1 锚点残基，橙框为 site 2 锚点残基；"
+               "上半区为 site 1 支系（P[9]/P[14]/P[7]），下半区为 site 2 支系（P[8]/P[4]/P[6]/P[19]/P[28]）。",
+               width_cm=16.4)
+        para(doc, "这张矩阵图的三条读法：其一，两条支系的接触带在编号轴上是**不重叠的两段**——"
+                  "site 1 集中在 101 与 187–191（芳香簇 + T191 收尾），site 2 集中在 167–175 与 184–185、209–216；"
+                  "其二，同支系内不同糖配体（A 三糖、Le b、core-2、LNFP、LNT、LNF）只在 184/185/209 一带增减，"
+                  "核心锚点稳定，说明位点归属由蛋白骨架决定、不由糖型决定；"
+                  "其三，P[7]（猪源 CRW-8）落在 site 1，与系统发生分组吻合——这为「位点支系随 P 基因型分化」提供了独立于 P[9]/P[14] 的第三个例证。")
+
+    h2(doc, "4.8 场毒模型的界面实测：盒口径缺陷必须先修")
+    if fp:
+        para(doc, "把 ≤4.0 Å 接触尺子套到章节报告的场毒对接结果上，出现一个必须先说清楚的问题："
+                  "三株场毒的 A 型糖最优 pose 落点，与「核心 9 残基」几乎不接触。")
+        rows3 = []
+        for s2_ in fp["systems"]:
+            if s2_["kind"] != "field_model":
+                continue
+            mm = {x["resnum"]: x for x in s2_.get("mutation_measured", [])}
+            rows3.append([s2_["system"].split("/")[1],
+                          ", ".join(s2_["contact_residues"][:8]) + ("…" if len(s2_["contact_residues"]) > 8 else ""),
+                          f"{len(s2_['contact_residues'])}",
+                          "；".join(f"{k}：{v['min_dist_A']} Å" for k, v in mm.items())])
+        table(doc, "场毒模型 A 型糖 pose 的实测接触集与「突变位点」距离",
+              ["株", "实测接触残基（场毒自身编号）", "接触数", "三个标签位点到配体最小距离"],
+              rows3, widths=[4.6, 6.6, 1.8, 4.6], size=8.0,
+              note="数据：analysis/field_pocket_contacts.json；命令 python tools/field_pocket_contacts.py。")
+        para(doc, "原因不在打分函数，而在盒中心的口径：src/glycan_dock.py 以「核心残基 Cα 质心」为搜索盒中心。"
+                  "当这 9 个残基并非一个真实口袋（见 4.6、4.7），质心会落在蛋白表面甚至体内，配体自然被搜索到别处。"
+                  "因此第五章里三株场毒之间的糖型打分比较、以及「P[9] 整体上移 1.6–2.9 kcal/mol」这一读法，"
+                  "**只能作为同一建模/同一盒口径下的相对量保留，不能作为位点层面的能量证据**。"
+                  "修复规则已写入协议：盒中心必须由型别自有晶体的接触残基 Cα 质心定义，或由自有模板对齐后给出，"
+                  "不得由「参考型别的核心残基集」直接给出。")
 
     # ================= 五、糖结合层 =================
     h1(doc, "五、糖结合层（方法 C）结果与论文级解读")

@@ -1,0 +1,940 @@
+{
+  "schema": "hbga_complex_survey/v1",
+  "cutoff_A": 4.0,
+  "n_entries": 21,
+  "entries": [
+    {
+      "pdb": "25HV",
+      "title": "VP8* protein of human group C rotavirus",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 1.51,
+      "sugar_codes": [
+        "A2G",
+        "FUC",
+        "GAL"
+      ],
+      "sugar_residues": 36,
+      "chains": [
+        {
+          "chain": "A",
+          "n_res": 172,
+          "contact_residues": [
+            "N108",
+            "L109",
+            "A110",
+            "E151",
+            "G152",
+            "P205",
+            "R206",
+            "S207",
+            "N208"
+          ],
+          "n_contact": 9
+        }
+      ]
+    },
+    {
+      "pdb": "5ZHO",
+      "title": "Human group C rotavirus VP8*s recognize type A histo-blood group antigens as ligands",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 1.401,
+      "sugar_codes": [
+        "A2G",
+        "FUC",
+        "GLA"
+      ],
+      "sugar_residues": 36,
+      "chains": [
+        {
+          "chain": "A",
+          "n_res": 162,
+          "contact_residues": [
+            "N45",
+            "L46",
+            "A47",
+            "E88",
+            "G89",
+            "P142",
+            "R143",
+            "S144",
+            "N145"
+          ],
+          "n_contact": 9
+        }
+      ]
+    },
+    {
+      "pdb": "4DRV",
+      "title": "Cell attachment protein VP8* of a human rotavirus specifically interacts with A-type histo-blood group antigen",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 1.56,
+      "sugar_codes": [
+        "A2G",
+        "FUC",
+        "GLA"
+      ],
+      "sugar_residues": 36,
+      "chains": [
+        {
+          "chain": "A",
+          "n_res": 163,
+          "contact_residues": [
+            "R101",
+            "I144",
+            "R173",
+            "S187",
+            "Y188",
+            "Y189",
+            "L190",
+            "T191"
+          ],
+          "n_contact": 8
+        }
+      ]
+    },
+    {
+      "pdb": "4DS0",
+      "title": "Cell attachment protein VP8* of a human rotavirus specifically interacts with A-type histo-blood group antigen",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 1.56,
+      "sugar_codes": [
+        "A2G",
+        "FUC",
+        "GAL",
+        "NAG"
+      ],
+      "sugar_residues": 50,
+      "chains": [
+        {
+          "chain": "A",
+          "n_res": 163,
+          "contact_residues": [
+            "R101",
+            "S187",
+            "Y188",
+            "Y189",
+            "L190",
+            "T191"
+          ],
+          "n_contact": 6
+        }
+      ]
+    },
+    {
+      "pdb": "5VKS",
+      "title": "Crystal structure of P[19] rotavirus VP8* complexed with LNFPI",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 1.94,
+      "sugar_codes": [
+        "FUC",
+        "GAL",
+        "GLC",
+        "NAG"
+      ],
+      "sugar_residues": 116,
+      "chains": [
+        {
+          "chain": "A",
+          "n_res": 160,
+          "contact_residues": [
+            "L167",
+            "H169",
+            "G170",
+            "R172",
+            "W174",
+            "T184",
+            "T185",
+            "R209",
+            "E212"
+          ],
+          "n_contact": 9
+        },
+        {
+          "chain": "B",
+          "n_res": 160,
+          "contact_residues": [
+            "L167",
+            "H169",
+            "G170",
+            "R172",
+            "W174",
+            "T184",
+            "T185",
+            "R209",
+            "E212"
+          ],
+          "n_contact": 9
+        }
+      ]
+    },
+    {
+      "pdb": "9JAK",
+      "title": "P[28] rotavirus VP8* protein with LNFP-I",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 1.29,
+      "sugar_codes": [
+        "BGC",
+        "FUC",
+        "GAL",
+        "NAG"
+      ],
+      "sugar_residues": 58,
+      "chains": [
+        {
+          "chain": "A",
+          "n_res": 171,
+          "contact_residues": [
+            "M168",
+            "H170",
+            "N173",
+            "Y175",
+            "P186",
+            "R210",
+            "E213",
+            "R217"
+          ],
+          "n_contact": 8
+        }
+      ]
+    },
+    {
+      "pdb": "5VKI",
+      "title": "Crystal structure of P[19] rotavirus VP8* complexed with mucin core 2",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 1.9,
+      "sugar_codes": [
+        "GAL",
+        "NAG",
+        "NGA"
+      ],
+      "sugar_residues": 78,
+      "chains": [
+        {
+          "chain": "A",
+          "n_res": 160,
+          "contact_residues": [
+            "L167",
+            "H169",
+            "G170",
+            "R172",
+            "W174",
+            "T185",
+            "R209",
+            "E212"
+          ],
+          "n_contact": 8
+        },
+        {
+          "chain": "B",
+          "n_res": 160,
+          "contact_residues": [
+            "L167",
+            "H169",
+            "G170",
+            "G171",
+            "R172",
+            "W174",
+            "T185",
+            "R209",
+            "E212"
+          ],
+          "n_contact": 9
+        }
+      ]
+    },
+    {
+      "pdb": "5CB7",
+      "title": "Crystallographic structure of human rotavirus K8 VP8* in complex with A-type HBGA",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 1.35,
+      "sugar_codes": [
+        "A2G",
+        "FUC",
+        "GAL",
+        "GLA"
+      ],
+      "sugar_residues": 108,
+      "chains": [
+        {
+          "chain": "A",
+          "n_res": 160,
+          "contact_residues": [
+            "R101",
+            "S187",
+            "Y188",
+            "Y189",
+            "L190",
+            "T191"
+          ],
+          "n_contact": 6
+        },
+        {
+          "chain": "B",
+          "n_res": 160,
+          "contact_residues": [
+            "R101",
+            "S187",
+            "Y188",
+            "Y189",
+            "L190",
+            "T191"
+          ],
+          "n_contact": 6
+        }
+      ]
+    },
+    {
+      "pdb": "6OAI",
+      "title": "Crystal structure of P[6] rotavirus vp8* complexed with LNFPI",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 1.9,
+      "sugar_codes": [
+        "BGC",
+        "FUC",
+        "GAL",
+        "NAG"
+      ],
+      "sugar_residues": 58,
+      "chains": [
+        {
+          "chain": "B",
+          "n_res": 158,
+          "contact_residues": [
+            "M104",
+            "F106",
+            "Y107",
+            "N108",
+            "W111",
+            "T121",
+            "T122",
+            "Y124",
+            "R146",
+            "E149"
+          ],
+          "n_contact": 10
+        }
+      ]
+    },
+    {
+      "pdb": "5YMT",
+      "title": "Functional and structural characterization of P[19] rotavirus VP8* interaction with histo-blood group antigens",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 2.199,
+      "sugar_codes": [
+        "GAL",
+        "GLC",
+        "NAG"
+      ],
+      "sugar_residues": 144,
+      "chains": [
+        {
+          "chain": "A",
+          "n_res": 160,
+          "contact_residues": [
+            "G107",
+            "G108"
+          ],
+          "n_contact": 2
+        },
+        {
+          "chain": "B",
+          "n_res": 160,
+          "contact_residues": [
+            "G107",
+            "G108"
+          ],
+          "n_contact": 2
+        },
+        {
+          "chain": "C",
+          "n_res": 160,
+          "contact_residues": [
+            "L104",
+            "H106",
+            "G107",
+            "R109",
+            "W111",
+            "T121",
+            "T122",
+            "R146",
+            "E149"
+          ],
+          "n_contact": 9
+        },
+        {
+          "chain": "D",
+          "n_res": 160,
+          "contact_residues": [
+            "L104",
+            "H106",
+            "G107",
+            "R109",
+            "W111",
+            "T121",
+            "T122",
+            "R146",
+            "E149"
+          ],
+          "n_contact": 9
+        },
+        {
+          "chain": "G",
+          "n_res": 160,
+          "contact_residues": [
+            "L104",
+            "H106",
+            "G107",
+            "R109",
+            "W111",
+            "T121",
+            "T122",
+            "R146",
+            "S147",
+            "Q148",
+            "E149"
+          ],
+          "n_contact": 11
+        },
+        {
+          "chain": "L",
+          "n_res": 160,
+          "contact_residues": [
+            "G107",
+            "G108"
+          ],
+          "n_contact": 2
+        }
+      ]
+    },
+    {
+      "pdb": "5YMS",
+      "title": "Structural basis of glycan specificity and identification of a novel glycan binding cavity in human P[19] rotavirus",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 2.1,
+      "sugar_codes": [
+        "A2G",
+        "GAL",
+        "NAG"
+      ],
+      "sugar_residues": 164,
+      "chains": [
+        {
+          "chain": "A",
+          "n_res": 161,
+          "contact_residues": [
+            "L104",
+            "H106",
+            "W111",
+            "T122",
+            "R146",
+            "E149"
+          ],
+          "n_contact": 6
+        },
+        {
+          "chain": "B",
+          "n_res": 161,
+          "contact_residues": [
+            "L104",
+            "H106",
+            "W111",
+            "T122",
+            "R146",
+            "E149"
+          ],
+          "n_contact": 6
+        },
+        {
+          "chain": "C",
+          "n_res": 160,
+          "contact_residues": [
+            "L104",
+            "H106",
+            "W111",
+            "T122",
+            "R146",
+            "E149"
+          ],
+          "n_contact": 6
+        },
+        {
+          "chain": "D",
+          "n_res": 160,
+          "contact_residues": [
+            "L104",
+            "H106",
+            "W111",
+            "T122",
+            "R146",
+            "E149"
+          ],
+          "n_contact": 6
+        },
+        {
+          "chain": "E",
+          "n_res": 160,
+          "contact_residues": [
+            "L104",
+            "H106",
+            "W111",
+            "T122",
+            "R146",
+            "E149"
+          ],
+          "n_contact": 6
+        },
+        {
+          "chain": "F",
+          "n_res": 160,
+          "contact_residues": [
+            "L104",
+            "H106",
+            "G107",
+            "R109",
+            "W111",
+            "T122",
+            "R146",
+            "E149"
+          ],
+          "n_contact": 8
+        },
+        {
+          "chain": "G",
+          "n_res": 161,
+          "contact_residues": [
+            "L104",
+            "H106",
+            "W111",
+            "T122",
+            "R146",
+            "E149"
+          ],
+          "n_contact": 6
+        },
+        {
+          "chain": "H",
+          "n_res": 160,
+          "contact_residues": [
+            "L104",
+            "H106",
+            "G107",
+            "R109",
+            "W111",
+            "T122",
+            "R146",
+            "E149"
+          ],
+          "n_contact": 8
+        }
+      ]
+    },
+    {
+      "pdb": "5VX5",
+      "title": "VP8* of a G2P[4] Human Rotavirus in complex with LNFP1",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 1.285,
+      "sugar_codes": [
+        "BGC",
+        "FUC",
+        "GAL",
+        "NAG"
+      ],
+      "sugar_residues": 58,
+      "chains": [
+        {
+          "chain": "A",
+          "n_res": 161,
+          "contact_residues": [
+            "L167",
+            "Y169",
+            "G170",
+            "R172",
+            "W174",
+            "T184",
+            "T185",
+            "R209",
+            "E212",
+            "N216"
+          ],
+          "n_contact": 10
+        }
+      ]
+    },
+    {
+      "pdb": "3SIT",
+      "title": "Crystal structure of porcine CRW-8 Rotavirus VP8* in complex with aceramido-GM3",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 1.8,
+      "sugar_codes": [
+        "GAL",
+        "GLC",
+        "SIA"
+      ],
+      "sugar_residues": 86,
+      "chains": [
+        {
+          "chain": "A",
+          "n_res": 163,
+          "contact_residues": [
+            "R101",
+            "S144",
+            "H155",
+            "Y188",
+            "Y189",
+            "S190"
+          ],
+          "n_contact": 6
+        },
+        {
+          "chain": "B",
+          "n_res": 161,
+          "contact_residues": [
+            "R101",
+            "H155",
+            "Y188",
+            "Y189",
+            "S190"
+          ],
+          "n_contact": 5
+        }
+      ]
+    },
+    {
+      "pdb": "5VX9",
+      "title": "VP8* of P[6] Human Rotavirus RV3 in complex with LNFP1",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 1.822,
+      "sugar_codes": [
+        "BGC",
+        "FUC",
+        "GAL",
+        "NAG"
+      ],
+      "sugar_residues": 58,
+      "chains": [
+        {
+          "chain": "A",
+          "n_res": 161,
+          "contact_residues": [
+            "L167",
+            "H169",
+            "Y170",
+            "N171",
+            "S172",
+            "W174",
+            "T184",
+            "T185",
+            "Y187",
+            "R209",
+            "E212"
+          ],
+          "n_contact": 11
+        }
+      ]
+    },
+    {
+      "pdb": "4YG6",
+      "title": "Structural basis of glycan recognition in neonate-specific rotaviruses",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 1.46,
+      "sugar_codes": [
+        "BGC",
+        "GAL",
+        "NAG"
+      ],
+      "sugar_residues": 167,
+      "chains": [
+        {
+          "chain": "A",
+          "n_res": 162,
+          "contact_residues": [
+            "N155",
+            "Y156",
+            "W178",
+            "G179",
+            "A180",
+            "D185",
+            "R187"
+          ],
+          "n_contact": 7
+        },
+        {
+          "chain": "B",
+          "n_res": 163,
+          "contact_residues": [
+            "G63",
+            "N155",
+            "Y156",
+            "W178",
+            "G179",
+            "A180",
+            "D185",
+            "R187",
+            "Q213",
+            "T216",
+            "E219",
+            "Y220"
+          ],
+          "n_contact": 12
+        },
+        {
+          "chain": "C",
+          "n_res": 163,
+          "contact_residues": [
+            "N155",
+            "Y156",
+            "W178",
+            "G179",
+            "A180",
+            "D185",
+            "R187"
+          ],
+          "n_contact": 7
+        },
+        {
+          "chain": "D",
+          "n_res": 163,
+          "contact_residues": [
+            "N120",
+            "N123",
+            "T125",
+            "N155",
+            "Y156",
+            "W178",
+            "G179",
+            "A180",
+            "D185",
+            "R187"
+          ],
+          "n_contact": 10
+        }
+      ]
+    },
+    {
+      "pdb": "7JHZ",
+      "title": "Crystal structure of the carbohydrate-binding domain VP8* of human P[8] rotavirus strain BM13851 in complex with LNDFH I",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 2.68,
+      "sugar_codes": [
+        "BGC",
+        "FUC",
+        "GAL",
+        "NAG"
+      ],
+      "sugar_residues": 125,
+      "chains": [
+        {
+          "chain": "A",
+          "n_res": 148,
+          "contact_residues": [
+            "R92",
+            "T93",
+            "H114",
+            "G115",
+            "E116",
+            "R119",
+            "T121",
+            "D123"
+          ],
+          "n_contact": 8
+        },
+        {
+          "chain": "C",
+          "n_res": 150,
+          "contact_residues": [
+            "Y89",
+            "R91",
+            "R92",
+            "T93",
+            "H114",
+            "G115",
+            "R119",
+            "T121",
+            "D123",
+            "S124"
+          ],
+          "n_contact": 10
+        }
+      ]
+    },
+    {
+      "pdb": "7KHU",
+      "title": "Crystal structure of the carbohydrate-binding domain VP8* of human P[4] rotavirus strain BM5265 in complex with LNDFH I",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 2.54,
+      "sugar_codes": [
+        "BGC",
+        "FUC",
+        "GAL",
+        "NAG"
+      ],
+      "sugar_residues": 136,
+      "chains": [
+        {
+          "chain": "A",
+          "n_res": 158,
+          "contact_residues": [
+            "P5",
+            "Y6",
+            "R91",
+            "R92",
+            "T93",
+            "H114",
+            "G115",
+            "E116",
+            "T121",
+            "D123"
+          ],
+          "n_contact": 10
+        },
+        {
+          "chain": "B",
+          "n_res": 159,
+          "contact_residues": [
+            "R91",
+            "R92",
+            "T93",
+            "H114",
+            "G115",
+            "E116",
+            "T121",
+            "D123"
+          ],
+          "n_contact": 8
+        }
+      ]
+    },
+    {
+      "pdb": "4YG0",
+      "title": "Structural basis of glycan recognition in neonate-specific rotaviruses",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 1.285,
+      "sugar_codes": [
+        "BGC",
+        "GAL",
+        "NAG"
+      ],
+      "sugar_residues": 48,
+      "chains": [
+        {
+          "chain": "A",
+          "n_res": 164,
+          "contact_residues": [
+            "R154",
+            "N155",
+            "Y156",
+            "W178",
+            "G179",
+            "D185",
+            "R187"
+          ],
+          "n_contact": 7
+        }
+      ]
+    },
+    {
+      "pdb": "7KI5",
+      "title": "Crystal structure of P[6] rotavirus vp8* in complex with LNT",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 1.52,
+      "sugar_codes": [
+        "BGC",
+        "GAL",
+        "NAG"
+      ],
+      "sugar_residues": 48,
+      "chains": [
+        {
+          "chain": "B",
+          "n_res": 158,
+          "contact_residues": [
+            "M104",
+            "F106",
+            "Y107",
+            "N108",
+            "S109",
+            "W111",
+            "T121",
+            "T122",
+            "Y124",
+            "R146",
+            "E149"
+          ],
+          "n_contact": 11
+        }
+      ]
+    },
+    {
+      "pdb": "6K2O",
+      "title": "Structural basis of glycan recognition in globally predominant human P[8] rotavirus",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 2.296,
+      "sugar_codes": [
+        "FUC",
+        "GAL",
+        "NAG"
+      ],
+      "sugar_residues": 46,
+      "chains": [
+        {
+          "chain": "A",
+          "n_res": 163,
+          "contact_residues": [
+            "L104",
+            "R109",
+            "W111",
+            "T121",
+            "T122",
+            "R146",
+            "E149",
+            "N153"
+          ],
+          "n_contact": 8
+        }
+      ]
+    },
+    {
+      "pdb": "6K2N",
+      "title": "Structural basis of glycan recognition in globally predominant human P[8] rotavirus",
+      "method": "X-RAY DIFFRACTION",
+      "resolution": 1.8,
+      "sugar_codes": [
+        "A2G",
+        "GAL",
+        "NAG"
+      ],
+      "sugar_residues": 80,
+      "chains": [
+        {
+          "chain": "B",
+          "n_res": 160,
+          "contact_residues": [
+            "L104",
+            "Y106",
+            "G107",
+            "R109",
+            "W111",
+            "T122",
+            "R146",
+            "E149"
+          ],
+          "n_contact": 8
+        },
+        {
+          "chain": "D",
+          "n_res": 160,
+          "contact_residues": [
+            "L104",
+            "Y106",
+            "G107",
+            "W111",
+            "T122",
+            "R146",
+            "E149"
+          ],
+          "n_contact": 7
+        }
+      ]
+    }
+  ]
+}

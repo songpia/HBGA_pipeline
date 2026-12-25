@@ -1,0 +1,20 @@
+{
+  "name": "32325041800134P249VP4F_VP8star_P[14]",
+  "modelSeeds": [
+    1,
+    2,
+    3
+  ],
+  "sequences": [
+    {
+      "protein": {
+        "id": [
+          "A"
+        ],
+        "sequence": "ILDGPYQPTTFTPPTDYWILINSNTNGVVYESTNNSDFWTAVIAVEPHVNPVDRQYNVFGENKQFNVRNDSDKWKFLEMFRGSSQNDFYNRRTLTSDTKLVGILKYGGRIWTFHGETPRATTDSSNTANLNDISITIHSEFYIIPRSQESKCNEYINNGLPPIQNTRNVVPLSLSSRSIQ"
+      }
+    }
+  ],
+  "dialect": "alphafold3",
+  "version": 2
+}

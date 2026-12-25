@@ -1,0 +1,899 @@
+{
+  "schema": "field_pocket_contacts/v1",
+  "cutoff_A": 4.0,
+  "systems": [
+    {
+      "system": "model/208162/A-HBGA",
+      "kind": "field_model",
+      "n_residues": 212,
+      "n_ligand_atoms": 51,
+      "n_contacts": 16,
+      "contact_residues": [
+        "P127",
+        "R128",
+        "A129",
+        "E158",
+        "S159",
+        "K160",
+        "N162",
+        "E163",
+        "N166",
+        "N167",
+        "S182",
+        "L183",
+        "E197",
+        "I199",
+        "K203",
+        "R208"
+      ],
+      "core_set_measured": [
+        {
+          "resnum": 154,
+          "label": "P154",
+          "in_contact": false,
+          "min_dist_A": 8.66
+        },
+        {
+          "resnum": 155,
+          "label": "R155",
+          "in_contact": false,
+          "min_dist_A": 7.33
+        },
+        {
+          "resnum": 172,
+          "label": "I172",
+          "in_contact": false,
+          "min_dist_A": 15.58
+        },
+        {
+          "resnum": 174,
+          "label": "N174",
+          "in_contact": false,
+          "min_dist_A": 19.78
+        },
+        {
+          "resnum": 184,
+          "label": "S184",
+          "in_contact": false,
+          "min_dist_A": 6.54
+        },
+        {
+          "resnum": 185,
+          "label": "S185",
+          "in_contact": false,
+          "min_dist_A": 9.97
+        },
+        {
+          "resnum": 209,
+          "label": "K209",
+          "in_contact": false,
+          "min_dist_A": 4.52
+        },
+        {
+          "resnum": 212,
+          "label": "E212",
+          "in_contact": false,
+          "min_dist_A": 8.31
+        },
+        {
+          "resnum": 216,
+          "label": null,
+          "in_contact": false,
+          "min_dist_A": null
+        }
+      ],
+      "p9_site1_measured": [
+        {
+          "resnum": 101,
+          "in_contact": false,
+          "min_dist_A": 15.41
+        },
+        {
+          "resnum": 144,
+          "in_contact": false,
+          "min_dist_A": 20.69
+        },
+        {
+          "resnum": 146,
+          "in_contact": false,
+          "min_dist_A": 20.85
+        },
+        {
+          "resnum": 155,
+          "in_contact": false,
+          "min_dist_A": 7.33
+        },
+        {
+          "resnum": 187,
+          "in_contact": false,
+          "min_dist_A": 12.78
+        },
+        {
+          "resnum": 188,
+          "in_contact": false,
+          "min_dist_A": 13.05
+        },
+        {
+          "resnum": 189,
+          "in_contact": false,
+          "min_dist_A": 14.57
+        },
+        {
+          "resnum": 190,
+          "in_contact": false,
+          "min_dist_A": 17.15
+        },
+        {
+          "resnum": 191,
+          "in_contact": false,
+          "min_dist_A": 15.56
+        }
+      ],
+      "mutation_measured": [
+        {
+          "resnum": 174,
+          "label": "N174",
+          "in_contact": false,
+          "min_dist_A": 19.78
+        },
+        {
+          "resnum": 185,
+          "label": "S185",
+          "in_contact": false,
+          "min_dist_A": 9.97
+        },
+        {
+          "resnum": 209,
+          "label": "K209",
+          "in_contact": false,
+          "min_dist_A": 4.52
+        }
+      ]
+    },
+    {
+      "system": "model/23511021/A-HBGA",
+      "kind": "field_model",
+      "n_residues": 219,
+      "n_ligand_atoms": 51,
+      "n_contacts": 8,
+      "contact_residues": [
+        "Q28",
+        "P29",
+        "I45",
+        "Q48",
+        "I158",
+        "H159",
+        "T160",
+        "E161"
+      ],
+      "core_set_measured": [
+        {
+          "resnum": 154,
+          "label": "V154",
+          "in_contact": false,
+          "min_dist_A": 16.1
+        },
+        {
+          "resnum": 155,
+          "label": "E155",
+          "in_contact": false,
+          "min_dist_A": 10.85
+        },
+        {
+          "resnum": 172,
+          "label": "K172",
+          "in_contact": false,
+          "min_dist_A": 19.51
+        },
+        {
+          "resnum": 174,
+          "label": "N174",
+          "in_contact": false,
+          "min_dist_A": 20.23
+        },
+        {
+          "resnum": 184,
+          "label": "M184",
+          "in_contact": false,
+          "min_dist_A": 15.45
+        },
+        {
+          "resnum": 185,
+          "label": "Q185",
+          "in_contact": false,
+          "min_dist_A": 17.89
+        },
+        {
+          "resnum": 209,
+          "label": "E209",
+          "in_contact": false,
+          "min_dist_A": 23.99
+        },
+        {
+          "resnum": 212,
+          "label": "I212",
+          "in_contact": false,
+          "min_dist_A": 32.89
+        },
+        {
+          "resnum": 216,
+          "label": "T216",
+          "in_contact": false,
+          "min_dist_A": 28.22
+        }
+      ],
+      "p9_site1_measured": [
+        {
+          "resnum": 101,
+          "in_contact": false,
+          "min_dist_A": 18.98
+        },
+        {
+          "resnum": 144,
+          "in_contact": false,
+          "min_dist_A": 24.01
+        },
+        {
+          "resnum": 146,
+          "in_contact": false,
+          "min_dist_A": 23.13
+        },
+        {
+          "resnum": 155,
+          "in_contact": false,
+          "min_dist_A": 10.85
+        },
+        {
+          "resnum": 187,
+          "in_contact": false,
+          "min_dist_A": 14.59
+        },
+        {
+          "resnum": 188,
+          "in_contact": false,
+          "min_dist_A": 17.11
+        },
+        {
+          "resnum": 189,
+          "in_contact": false,
+          "min_dist_A": 17.59
+        },
+        {
+          "resnum": 190,
+          "in_contact": false,
+          "min_dist_A": 14.8
+        },
+        {
+          "resnum": 191,
+          "in_contact": false,
+          "min_dist_A": 15.56
+        }
+      ],
+      "mutation_measured": [
+        {
+          "resnum": 174,
+          "label": "N174",
+          "in_contact": false,
+          "min_dist_A": 20.23
+        },
+        {
+          "resnum": 185,
+          "label": "Q185",
+          "in_contact": false,
+          "min_dist_A": 17.89
+        },
+        {
+          "resnum": 209,
+          "label": "E209",
+          "in_contact": false,
+          "min_dist_A": 23.99
+        }
+      ]
+    },
+    {
+      "system": "model/32325041800134P249VP4F/A-HBGA",
+      "kind": "field_model",
+      "n_residues": 211,
+      "n_ligand_atoms": 51,
+      "n_contacts": 16,
+      "contact_residues": [
+        "E157",
+        "S158",
+        "K159",
+        "N161",
+        "E162",
+        "N166",
+        "Q193",
+        "V194",
+        "N195",
+        "E196",
+        "D197",
+        "T199",
+        "W206",
+        "K207",
+        "K208",
+        "K209"
+      ],
+      "core_set_measured": [
+        {
+          "resnum": 154,
+          "label": "R154",
+          "in_contact": false,
+          "min_dist_A": 7.47
+        },
+        {
+          "resnum": 155,
+          "label": "S155",
+          "in_contact": false,
+          "min_dist_A": 7.02
+        },
+        {
+          "resnum": 172,
+          "label": "Q172",
+          "in_contact": false,
+          "min_dist_A": 14.23
+        },
+        {
+          "resnum": 174,
+          "label": "T174",
+          "in_contact": false,
+          "min_dist_A": 17.05
+        },
+        {
+          "resnum": 184,
+          "label": "S184",
+          "in_contact": false,
+          "min_dist_A": 7.91
+        },
+        {
+          "resnum": 185,
+          "label": "R185",
+          "in_contact": false,
+          "min_dist_A": 10.89
+        },
+        {
+          "resnum": 209,
+          "label": "K209",
+          "in_contact": true,
+          "min_dist_A": 3.71
+        },
+        {
+          "resnum": 212,
+          "label": null,
+          "in_contact": false,
+          "min_dist_A": null
+        },
+        {
+          "resnum": 216,
+          "label": null,
+          "in_contact": false,
+          "min_dist_A": null
+        }
+      ],
+      "p9_site1_measured": [
+        {
+          "resnum": 101,
+          "in_contact": false,
+          "min_dist_A": 15.12
+        },
+        {
+          "resnum": 144,
+          "in_contact": false,
+          "min_dist_A": 23.89
+        },
+        {
+          "resnum": 146,
+          "in_contact": false,
+          "min_dist_A": 23.77
+        },
+        {
+          "resnum": 155,
+          "in_contact": false,
+          "min_dist_A": 7.02
+        },
+        {
+          "resnum": 187,
+          "in_contact": false,
+          "min_dist_A": 13.74
+        },
+        {
+          "resnum": 188,
+          "in_contact": false,
+          "min_dist_A": 10.1
+        },
+        {
+          "resnum": 189,
+          "in_contact": false,
+          "min_dist_A": 12.87
+        },
+        {
+          "resnum": 190,
+          "in_contact": false,
+          "min_dist_A": 10.39
+        },
+        {
+          "resnum": 191,
+          "in_contact": false,
+          "min_dist_A": 8.74
+        }
+      ],
+      "mutation_measured": [
+        {
+          "resnum": 174,
+          "label": "T174",
+          "in_contact": false,
+          "min_dist_A": 17.05
+        },
+        {
+          "resnum": 185,
+          "label": "R185",
+          "in_contact": false,
+          "min_dist_A": 10.89
+        },
+        {
+          "resnum": 209,
+          "label": "K209",
+          "in_contact": true,
+          "min_dist_A": 3.71
+        }
+      ]
+    },
+    {
+      "system": "model/S09290/A-HBGA",
+      "kind": "field_model",
+      "n_residues": 306,
+      "n_ligand_atoms": 51,
+      "n_contacts": 10,
+      "contact_residues": [
+        "Q53",
+        "L54",
+        "L55",
+        "Q58",
+        "L102",
+        "D103",
+        "N104",
+        "I116",
+        "P119",
+        "L120"
+      ],
+      "core_set_measured": [
+        {
+          "resnum": 154,
+          "label": "G154",
+          "in_contact": false,
+          "min_dist_A": 17.8
+        },
+        {
+          "resnum": 155,
+          "label": "R155",
+          "in_contact": false,
+          "min_dist_A": 14.7
+        },
+        {
+          "resnum": 172,
+          "label": "F172",
+          "in_contact": false,
+          "min_dist_A": 18.95
+        },
+        {
+          "resnum": 174,
+          "label": "Q174",
+          "in_contact": false,
+          "min_dist_A": 19.62
+        },
+        {
+          "resnum": 184,
+          "label": "G184",
+          "in_contact": false,
+          "min_dist_A": 17.0
+        },
+        {
+          "resnum": 185,
+          "label": "I185",
+          "in_contact": false,
+          "min_dist_A": 18.63
+        },
+        {
+          "resnum": 209,
+          "label": "M209",
+          "in_contact": false,
+          "min_dist_A": 11.55
+        },
+        {
+          "resnum": 212,
+          "label": "A212",
+          "in_contact": false,
+          "min_dist_A": 14.31
+        },
+        {
+          "resnum": 216,
+          "label": "A216",
+          "in_contact": false,
+          "min_dist_A": 23.9
+        }
+      ],
+      "p9_site1_measured": [
+        {
+          "resnum": 101,
+          "in_contact": false,
+          "min_dist_A": 4.08
+        },
+        {
+          "resnum": 144,
+          "in_contact": false,
+          "min_dist_A": 19.86
+        },
+        {
+          "resnum": 146,
+          "in_contact": false,
+          "min_dist_A": 18.99
+        },
+        {
+          "resnum": 155,
+          "in_contact": false,
+          "min_dist_A": 14.7
+        },
+        {
+          "resnum": 187,
+          "in_contact": false,
+          "min_dist_A": 22.59
+        },
+        {
+          "resnum": 188,
+          "in_contact": false,
+          "min_dist_A": 25.82
+        },
+        {
+          "resnum": 189,
+          "in_contact": false,
+          "min_dist_A": 28.38
+        },
+        {
+          "resnum": 190,
+          "in_contact": false,
+          "min_dist_A": 27.23
+        },
+        {
+          "resnum": 191,
+          "in_contact": false,
+          "min_dist_A": 25.4
+        }
+      ],
+      "mutation_measured": [
+        {
+          "resnum": 174,
+          "label": "Q174",
+          "in_contact": false,
+          "min_dist_A": 19.62
+        },
+        {
+          "resnum": 185,
+          "label": "I185",
+          "in_contact": false,
+          "min_dist_A": 18.63
+        },
+        {
+          "resnum": 209,
+          "label": "M209",
+          "in_contact": false,
+          "min_dist_A": 11.55
+        }
+      ]
+    },
+    {
+      "system": "crystal/5CB7/B",
+      "kind": "crystal",
+      "n_residues": 160,
+      "n_ligand_atoms": 36,
+      "n_contacts": 6,
+      "contact_residues": [
+        "R101",
+        "S187",
+        "Y188",
+        "Y189",
+        "L190",
+        "T191"
+      ],
+      "core_set_measured": [
+        {
+          "resnum": 154,
+          "in_contact": false,
+          "min_dist_A": 8.81
+        },
+        {
+          "resnum": 155,
+          "in_contact": false,
+          "min_dist_A": 4.06
+        },
+        {
+          "resnum": 172,
+          "in_contact": false,
+          "min_dist_A": 7.4
+        },
+        {
+          "resnum": 174,
+          "in_contact": false,
+          "min_dist_A": 7.38
+        },
+        {
+          "resnum": 184,
+          "in_contact": false,
+          "min_dist_A": 12.83
+        },
+        {
+          "resnum": 185,
+          "in_contact": false,
+          "min_dist_A": 9.18
+        },
+        {
+          "resnum": 209,
+          "in_contact": false,
+          "min_dist_A": 19.39
+        },
+        {
+          "resnum": 212,
+          "in_contact": false,
+          "min_dist_A": 19.48
+        },
+        {
+          "resnum": 216,
+          "in_contact": false,
+          "min_dist_A": 16.52
+        }
+      ]
+    },
+    {
+      "system": "crystal/4DRV/B",
+      "kind": "crystal",
+      "n_residues": 163,
+      "n_ligand_atoms": 36,
+      "n_contacts": 8,
+      "contact_residues": [
+        "R101",
+        "I144",
+        "R173",
+        "S187",
+        "Y188",
+        "Y189",
+        "L190",
+        "T191"
+      ],
+      "core_set_measured": [
+        {
+          "resnum": 154,
+          "in_contact": false,
+          "min_dist_A": 8.27
+        },
+        {
+          "resnum": 155,
+          "in_contact": false,
+          "min_dist_A": 4.09
+        },
+        {
+          "resnum": 172,
+          "in_contact": false,
+          "min_dist_A": 7.33
+        },
+        {
+          "resnum": 174,
+          "in_contact": false,
+          "min_dist_A": 7.46
+        },
+        {
+          "resnum": 184,
+          "in_contact": false,
+          "min_dist_A": 12.52
+        },
+        {
+          "resnum": 185,
+          "in_contact": false,
+          "min_dist_A": 9.04
+        },
+        {
+          "resnum": 209,
+          "in_contact": false,
+          "min_dist_A": 19.97
+        },
+        {
+          "resnum": 212,
+          "in_contact": false,
+          "min_dist_A": 19.66
+        },
+        {
+          "resnum": 216,
+          "in_contact": false,
+          "min_dist_A": 16.77
+        }
+      ]
+    },
+    {
+      "system": "crystal/4DS0/B",
+      "kind": "crystal",
+      "n_residues": 163,
+      "n_ligand_atoms": 50,
+      "n_contacts": 6,
+      "contact_residues": [
+        "R101",
+        "S187",
+        "Y188",
+        "Y189",
+        "L190",
+        "T191"
+      ],
+      "core_set_measured": [
+        {
+          "resnum": 154,
+          "in_contact": false,
+          "min_dist_A": 8.56
+        },
+        {
+          "resnum": 155,
+          "in_contact": false,
+          "min_dist_A": 4.26
+        },
+        {
+          "resnum": 172,
+          "in_contact": false,
+          "min_dist_A": 7.25
+        },
+        {
+          "resnum": 174,
+          "in_contact": false,
+          "min_dist_A": 7.47
+        },
+        {
+          "resnum": 184,
+          "in_contact": false,
+          "min_dist_A": 12.3
+        },
+        {
+          "resnum": 185,
+          "in_contact": false,
+          "min_dist_A": 8.8
+        },
+        {
+          "resnum": 209,
+          "in_contact": false,
+          "min_dist_A": 19.18
+        },
+        {
+          "resnum": 212,
+          "in_contact": false,
+          "min_dist_A": 18.95
+        },
+        {
+          "resnum": 216,
+          "in_contact": false,
+          "min_dist_A": 16.19
+        }
+      ]
+    },
+    {
+      "system": "crystal/6K2N-G/G",
+      "kind": "crystal",
+      "n_residues": 160,
+      "n_ligand_atoms": 40,
+      "n_contacts": 8,
+      "contact_residues": [
+        "L104",
+        "Y106",
+        "G107",
+        "R109",
+        "W111",
+        "T122",
+        "R146",
+        "E149"
+      ],
+      "core_set_measured": [
+        {
+          "resnum": 154,
+          "in_contact": false,
+          "min_dist_A": 11.05
+        },
+        {
+          "resnum": 155,
+          "in_contact": false,
+          "min_dist_A": 13.12
+        },
+        {
+          "resnum": 172,
+          "in_contact": false,
+          "min_dist_A": null
+        },
+        {
+          "resnum": 174,
+          "in_contact": false,
+          "min_dist_A": null
+        },
+        {
+          "resnum": 184,
+          "in_contact": false,
+          "min_dist_A": null
+        },
+        {
+          "resnum": 185,
+          "in_contact": false,
+          "min_dist_A": null
+        },
+        {
+          "resnum": 209,
+          "in_contact": false,
+          "min_dist_A": null
+        },
+        {
+          "resnum": 212,
+          "in_contact": false,
+          "min_dist_A": null
+        },
+        {
+          "resnum": 216,
+          "in_contact": false,
+          "min_dist_A": null
+        }
+      ]
+    },
+    {
+      "system": "crystal/6K2N-H/H",
+      "kind": "crystal",
+      "n_residues": 160,
+      "n_ligand_atoms": 40,
+      "n_contacts": 7,
+      "contact_residues": [
+        "L104",
+        "Y106",
+        "G107",
+        "W111",
+        "T122",
+        "R146",
+        "E149"
+      ],
+      "core_set_measured": [
+        {
+          "resnum": 154,
+          "in_contact": false,
+          "min_dist_A": 10.91
+        },
+        {
+          "resnum": 155,
+          "in_contact": false,
+          "min_dist_A": 13.0
+        },
+        {
+          "resnum": 172,
+          "in_contact": false,
+          "min_dist_A": null
+        },
+        {
+          "resnum": 174,
+          "in_contact": false,
+          "min_dist_A": null
+        },
+        {
+          "resnum": 184,
+          "in_contact": false,
+          "min_dist_A": null
+        },
+        {
+          "resnum": 185,
+          "in_contact": false,
+          "min_dist_A": null
+        },
+        {
+          "resnum": 209,
+          "in_contact": false,
+          "min_dist_A": null
+        },
+        {
+          "resnum": 212,
+          "in_contact": false,
+          "min_dist_A": null
+        },
+        {
+          "resnum": 216,
+          "in_contact": false,
+          "min_dist_A": null
+        }
+      ]
+    }
+  ]
+}
