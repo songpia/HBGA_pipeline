@@ -1,7 +1,7 @@
 # 糖-受体结合分析固定协议 v1.3（2026-12-25 冻结）
 # 修改任何数值都必须同时改 protocol.version，并跑 tools/protocol_audit.py 确认代码常量与协议一致。
 protocol:
-  version: "1.3.1"
+  version: "1.3.2"
   frozen: "2026-12-25"
   scope: "轮状病毒 VP8*/VP4 与诺如病毒 VP1 的 HBGA（A/B/H/LeY）结构-结合判定"
   principle: >
@@ -158,14 +158,24 @@ planned_analyses:
     precondition: "需逐残基建立两套编号的对照表并在配置中单一取数；未对齐前禁止跨表引用残基号"
   - id: P10
     item: P[9]/P[14] 核心残基借用 P[8](6K2O) 模板的合法性重核
-    status: ready_to_verify
+    status: verified_partial
     evidence: >
+      tools/site_fingerprint.py 从晶体坐标直接计算 ≤4 Å 重原子接触集（analysis/site_fingerprint.json）：
+      5CB7 接触 R101/S187/Y188/Y189/L190/T191（文献 site 1 回收 6/9）；
+      4DRV 接触 R101/I144/R173/S187/Y188/Y189/L190/T191（6/8）；
+      4DS0 接触 R101/S187/Y188/Y189/L190/T191（5/8）；
+      三者最优编号偏移均为 0（保留原编号），位点归属全部为 site 1；
+      章节沿用的 9 残基集 154/155/172/174/184/185/209/212/216 在上述三个界面上命中 0/9；
+      6K2N-G/H 接触组成符合 site 2 化学特征，但编号相对文献位点整体偏移约 60 位，待 P09 对齐后判定。
+
       P[9] 自有复合物 5CB7（K8 + A 三糖）、P[14] 自有复合物 4DRV（A 三糖）/ 4DS0（A 四糖）均已发表，
       且三者正是方法 A/B 的重对接验证实例，接触指纹可直接取用；
       文献位点归属：P[9] 为 site 1（R101/I144/L146/Y155/S187/Y188/Y189/L190/T191），
       P[14] 为 site 1（缺 T191），P[8]/P[4]/P[6]/P[19] 为 site 2。
     precondition: "需以 5CB7 / 4DRV / 4DS0 的 ≤4 Å 接触集重算 P[9]/P[14] 的落点突变归属；
-      完成前 A174S/S185T/I209M 只能表述为「可能与口袋构象有关」，不得表述为「直接削弱 A 型结合」"
+      实测已确认 P[9]/P[14] 结合界面为 site 1，而 174/185/209 属 site 2 区段；
+      A174S/S185T/I209M 与 P[9] 真实界面的对应关系仍须按 VP8* 序列比对建立编号对照（并入 P09），
+      在此之前只能表述为「位于 P[8] 参考位点区」，不得表述为「直接削弱 A 型结合」"
   - id: P11
     item: VP1（GII，S09290）纳入同一协议（跨病原体复用）
     status: research

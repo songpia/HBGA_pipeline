@@ -1,0 +1,273 @@
+{
+  "cutoff_A": 4.0,
+  "source": ".ci_artifacts\\run-51745381890\\merged\\redock_validation",
+  "instances": [
+    {
+      "instance": "5CB7",
+      "dir": ".ci_artifacts\\run-51745381890\\merged\\redock_validation\\5CB7\\B",
+      "site_label": "site 1 (P[9] K8)",
+      "n_contacts": 6,
+      "contact_residues": [
+        "R101",
+        "S187",
+        "Y188",
+        "Y189",
+        "L190",
+        "T191"
+      ],
+      "contact_numbers": [
+        101,
+        187,
+        188,
+        189,
+        190,
+        191
+      ],
+      "min_distances": {
+        "R101": 2.88,
+        "S187": 3.71,
+        "Y188": 3.09,
+        "Y189": 2.66,
+        "L190": 3.42,
+        "T191": 2.58
+      },
+      "reference_numbers": [
+        101,
+        144,
+        146,
+        155,
+        187,
+        188,
+        189,
+        190,
+        191
+      ],
+      "best_number_shift": 0,
+      "reference_hit": [
+        101,
+        187,
+        188,
+        189,
+        190,
+        191
+      ],
+      "reference_recovery": 0.667,
+      "chapter_core_hit": [],
+      "chapter_core_recovery": 0.0
+    },
+    {
+      "instance": "4DRV",
+      "dir": ".ci_artifacts\\run-51745381890\\merged\\redock_validation\\4DRV\\B",
+      "site_label": "site 1 (P[14] HAL1166)",
+      "n_contacts": 8,
+      "contact_residues": [
+        "R101",
+        "I144",
+        "R173",
+        "S187",
+        "Y188",
+        "Y189",
+        "L190",
+        "T191"
+      ],
+      "contact_numbers": [
+        101,
+        144,
+        173,
+        187,
+        188,
+        189,
+        190,
+        191
+      ],
+      "min_distances": {
+        "R101": 2.92,
+        "I144": 3.92,
+        "R173": 3.93,
+        "S187": 2.98,
+        "Y188": 3.46,
+        "Y189": 2.73,
+        "L190": 3.4,
+        "T191": 2.73
+      },
+      "reference_numbers": [
+        101,
+        144,
+        146,
+        155,
+        187,
+        188,
+        189,
+        190
+      ],
+      "best_number_shift": 0,
+      "reference_hit": [
+        101,
+        144,
+        187,
+        188,
+        189,
+        190
+      ],
+      "reference_recovery": 0.75,
+      "chapter_core_hit": [],
+      "chapter_core_recovery": 0.0
+    },
+    {
+      "instance": "4DS0",
+      "dir": ".ci_artifacts\\run-51745381890\\merged\\redock_validation\\4DS0\\B",
+      "site_label": "site 1 (P[14] HAL1166)",
+      "n_contacts": 6,
+      "contact_residues": [
+        "R101",
+        "S187",
+        "Y188",
+        "Y189",
+        "L190",
+        "T191"
+      ],
+      "contact_numbers": [
+        101,
+        187,
+        188,
+        189,
+        190,
+        191
+      ],
+      "min_distances": {
+        "R101": 2.93,
+        "S187": 2.71,
+        "Y188": 3.67,
+        "Y189": 2.78,
+        "L190": 3.44,
+        "T191": 2.65
+      },
+      "reference_numbers": [
+        101,
+        144,
+        146,
+        155,
+        187,
+        188,
+        189,
+        190
+      ],
+      "best_number_shift": 0,
+      "reference_hit": [
+        101,
+        187,
+        188,
+        189,
+        190
+      ],
+      "reference_recovery": 0.625,
+      "chapter_core_hit": [],
+      "chapter_core_recovery": 0.0
+    },
+    {
+      "instance": "6K2N-G",
+      "dir": ".ci_artifacts\\run-51745381890\\merged\\redock_validation\\6K2N-G\\G",
+      "site_label": "site 2 (P[8])",
+      "n_contacts": 8,
+      "contact_residues": [
+        "L104",
+        "Y106",
+        "G107",
+        "R109",
+        "W111",
+        "T122",
+        "R146",
+        "E149"
+      ],
+      "contact_numbers": [
+        104,
+        106,
+        107,
+        109,
+        111,
+        122,
+        146,
+        149
+      ],
+      "min_distances": {
+        "L104": 3.56,
+        "Y106": 3.29,
+        "G107": 3.27,
+        "R109": 2.82,
+        "W111": 3.23,
+        "T122": 2.69,
+        "R146": 2.82,
+        "E149": 2.55
+      },
+      "reference_numbers": [
+        81,
+        167,
+        174,
+        184,
+        185,
+        209,
+        212,
+        216
+      ],
+      "best_number_shift": -60,
+      "reference_hit": [
+        167,
+        209
+      ],
+      "reference_recovery": 0.25,
+      "chapter_core_hit": [],
+      "chapter_core_recovery": 0.0
+    },
+    {
+      "instance": "6K2N-H",
+      "dir": ".ci_artifacts\\run-51745381890\\merged\\redock_validation\\6K2N-H\\H",
+      "site_label": "site 2 (P[8])",
+      "n_contacts": 7,
+      "contact_residues": [
+        "L104",
+        "Y106",
+        "G107",
+        "W111",
+        "T122",
+        "R146",
+        "E149"
+      ],
+      "contact_numbers": [
+        104,
+        106,
+        107,
+        111,
+        122,
+        146,
+        149
+      ],
+      "min_distances": {
+        "L104": 3.57,
+        "Y106": 3.23,
+        "G107": 3.61,
+        "W111": 3.44,
+        "T122": 2.83,
+        "R146": 3.0,
+        "E149": 2.56
+      },
+      "reference_numbers": [
+        81,
+        167,
+        174,
+        184,
+        185,
+        209,
+        212,
+        216
+      ],
+      "best_number_shift": -60,
+      "reference_hit": [
+        167,
+        209
+      ],
+      "reference_recovery": 0.25,
+      "chapter_core_hit": [],
+      "chapter_core_recovery": 0.0
+    }
+  ]
+}
