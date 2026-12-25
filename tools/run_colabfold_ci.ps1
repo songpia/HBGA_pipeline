@@ -1,4 +1,4 @@
-#!/usr/bin/env pwsh
+﻿#!/usr/bin/env pwsh
 <#
 .SYNOPSIS
   在本地驱动 GitHub Actions 上的 ColabFold 建模流水线，无需打开网页、无需本机 GPU。
