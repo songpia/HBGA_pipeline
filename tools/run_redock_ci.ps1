@@ -27,6 +27,10 @@ param(
     [switch]$EnforceGate,
     [switch]$RequireNonzeroChi,
 
+    # 搜索参数覆盖：留空=用 YAML 默认（exhaustiveness 32 / seed 20261224）
+    [string]$Exhaustiveness = '',
+    [string]$Seed = '',
+
     # 0 表示使用最近一次 run
     [long]$RunId = 0,
 
@@ -150,6 +154,8 @@ function Start-CiRun {
             only_pdb          = $Only
             enforce_gate      = $gateBool
             require_nonzero_chi = $chiBool
+            exhaustiveness    = $Exhaustiveness
+            seed              = $Seed
         }
     }
 
