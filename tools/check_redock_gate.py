@@ -42,6 +42,53 @@ SUGAR_ATOM_NAMES = {
     "C1", "C2", "C3", "C4", "C5", "O1", "O2", "O3", "O4", "O5", "N2",
 }
 
+# 判定“这是一个实例目录”的文件标记。
+INSTANCE_MARKERS = ("result.json", "vina_carb.log", "ligand.pdbqt")
+
+
+def find_case_dirs(out_dir: Path) -> list[Path]:
+    """递归发现实例目录，兼容新旧两种布局。
+
+    旧布局：<out_dir>/<PDB>/vina_carb.log
+    配置化：<out_dir>/<TARGET>/<CHAIN>/vina_carb.log
+
+    凡是自身直接含有 result.json、vina_carb.log 或 ligand.pdbqt 的目录，
+    即视为实例目录，不再向下展开，避免把同一实例重复统计。
+    """
+    out_dir = Path(out_dir)
+    if not out_dir.exists():
+        return []
+
+    case_dirs: list[Path] = []
+    for path in sorted(p for p in out_dir.rglob("*") if p.is_dir()):
+        if any((path / name).exists() for name in INSTANCE_MARKERS):
+            case_dirs.append(path)
+    return case_dirs
+
+
+def iter_result_files(out_dir: Path) -> list[Path]:
+    """递归列出所有 result.json。"""
+    out_dir = Path(out_dir)
+    if not out_dir.exists():
+        return []
+    return sorted(out_dir.rglob("result.json"))
+
+
+def load_result_rows(out_dir: Path) -> tuple[list[dict], list[Path]]:
+    """从各实例 result.json 读取结果行，用于没有合并 JSON 时的自发现。"""
+    rows: list[dict] = []
+    files: list[Path] = []
+    for path in iter_result_files(out_dir):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(data, dict):
+            continue
+        files.append(path)
+        rows.append(data)
+    return rows, files
+
 
 def env_bool(name: str, default: bool = False) -> bool:
     return os.getenv(name, str(default)).strip().lower() in {
@@ -128,7 +175,7 @@ def write_markdown_summary(path: Path, payload: dict) -> None:
     for evidence in payload.get("evidence", []):
         atoms = ", ".join(evidence.get("sugar_atom_names", [])) or "未识别"
         lines.append(
-            f"| {evidence.get('pdb', '?')} | "
+            f"| {evidence.get('label') or evidence.get('pdb', '?')} | "
             f"{'是' if evidence.get('version_ok') else '否'} | "
             f"{'是' if evidence.get('chi_header_ok') else '否'} | "
             f"{evidence.get('chi_value_count', 0)} | "
@@ -145,7 +192,7 @@ def write_markdown_summary(path: Path, payload: dict) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="检查 Vina-Carb 重对接结果")
-    parser.add_argument("--json", default="output/redock_validation.json")
+    parser.add_argument("--json", default=None)
     parser.add_argument("--output-dir", default="output/redock_validation")
     parser.add_argument("--min-pass", type=int, default=3)
     parser.add_argument("--require-gate", action="store_true",
@@ -156,18 +203,39 @@ def main() -> int:
                         default=env_bool("REQUIRE_NONZERO_CHI", False))
     args = parser.parse_args()
 
-    json_path = Path(args.json)
+    json_path = Path(args.json) if args.json else None
     out_dir = Path(args.output_dir)
     failures: list[str] = []
 
-    if not json_path.exists():
-        failures.append(f"缺少结果文件：{json_path}")
-        data = {"config": {}, "results": [], "n_pass": 0}
-    else:
+    data: dict = {"config": {}, "results": [], "n_pass": 0}
+
+    if json_path is not None and json_path.exists():
         data = json.loads(json_path.read_text(encoding="utf-8"))
+    else:
+        # 没有合并 JSON，或指定的 JSON 不存在：改为在输出目录内递归发现实例结果。
+        rows, files = load_result_rows(out_dir)
+        print(f"[gate] 递归发现 {len(files)} 个 result.json（{out_dir}）")
+        for path in files:
+            try:
+                rel = path.relative_to(out_dir)
+            except ValueError:
+                rel = path
+            print(f"[gate] result: {rel}")
+
+        if files:
+            data = {"config": {}, "results": rows, "n_pass": 0}
+            if json_path is not None:
+                print(f"[gate] 未找到 {json_path}，改用实例 result.json 自发现")
+        elif json_path is not None:
+            failures.append(f"缺少结果文件：{json_path}")
 
     results = data.get("results", [])
     n_pass = int(data.get("n_pass", 0))
+    if not n_pass and results:
+        n_pass = sum(
+            1 for row in results
+            if row.get("rmsd_pass") and row.get("contact_pass")
+        )
     n_total = len(results)
 
     if args.require_gate:
@@ -190,50 +258,57 @@ def main() -> int:
                 )
 
     evidence = []
-    if out_dir.exists():
-        for case_dir in sorted(p for p in out_dir.iterdir() if p.is_dir()):
-            log_path = case_dir / "vina_carb.log"
-            pdbqt_path = case_dir / "ligand.pdbqt"
-            item = {
-                "pdb": case_dir.name,
-                "log_exists": log_path.exists(),
-                "sugar_atom_names": scan_ligand_pdbqt(pdbqt_path),
-            }
-            if log_path.exists():
-                item.update(scan_vina_carb_log(log_path))
-            else:
-                item.update({
-                    "version_ok": False,
-                    "chi_header_ok": False,
-                    "chi_value_count": 0,
-                    "chi_abs_max": 0.0,
-                    "nonzero_chi": False,
-                })
-            evidence.append(item)
+    case_dirs = find_case_dirs(out_dir)
+    for case_dir in case_dirs:
+        try:
+            label = str(case_dir.relative_to(out_dir))
+        except ValueError:
+            label = str(case_dir)
+        log_path = case_dir / "vina_carb.log"
+        pdbqt_path = case_dir / "ligand.pdbqt"
+        item = {
+            "pdb": case_dir.name,
+            "case_dir": str(case_dir),
+            "label": label,
+            "log_exists": log_path.exists(),
+            "sugar_atom_names": scan_ligand_pdbqt(pdbqt_path),
+        }
+        if log_path.exists():
+            item.update(scan_vina_carb_log(log_path))
+        else:
+            item.update({
+                "version_ok": False,
+                "chi_header_ok": False,
+                "chi_value_count": 0,
+                "chi_abs_max": 0.0,
+                "nonzero_chi": False,
+            })
+        evidence.append(item)
 
-            if args.require_chi_evidence:
-                if not log_path.exists():
-                    failures.append(f"{case_dir.name} 缺少 vina_carb.log")
-                else:
-                    if not item["version_ok"]:
-                        failures.append(
-                            f"{case_dir.name} 日志未识别到 Vina-Carb 版本标识"
-                        )
-                    if not item["chi_header_ok"]:
-                        failures.append(
-                            f"{case_dir.name} 日志缺少 chi energy 结果表"
-                        )
-                    if not item["sugar_atom_names"]:
-                        failures.append(
-                            f"{case_dir.name} 的 ligand.pdbqt 未保留标准糖原子名"
-                        )
-            if args.require_nonzero_chi and not item["nonzero_chi"]:
-                failures.append(
-                    f"{case_dir.name} 未发现非零 CHI 能量；"
-                    "需检查糖环识别、糖苷键扭转和 VINA_CARB 数据路径"
-                )
-    elif args.require_chi_evidence:
-        failures.append(f"缺少重对接输出目录：{out_dir}")
+        if args.require_chi_evidence:
+            if not log_path.exists():
+                failures.append(f"{label} 缺少 vina_carb.log")
+            else:
+                if not item["version_ok"]:
+                    failures.append(
+                        f"{label} 日志未识别到 Vina-Carb 版本标识"
+                    )
+                if not item["chi_header_ok"]:
+                    failures.append(
+                        f"{label} 日志缺少 chi energy 结果表"
+                    )
+                if not item["sugar_atom_names"]:
+                    failures.append(
+                        f"{label} 的 ligand.pdbqt 未保留标准糖原子名"
+                    )
+        if args.require_nonzero_chi and not item["nonzero_chi"]:
+            failures.append(
+                f"{label} 未发现非零 CHI 能量；"
+                "需检查糖环识别、糖苷键扭转和 VINA_CARB 数据路径"
+            )
+
+    if args.require_chi_evidence and not case_dirs:
+        failures.append(f"未在输出目录下发现任何实例目录：{out_dir}")
 
     payload = {
         "engine": data.get("config", {}).get("engine"),
@@ -259,7 +334,8 @@ def main() -> int:
     print(f"[gate] {n_pass}/{n_total} 靶标通过；证据目录 {len(evidence)} 个")
     for item in evidence:
         print(
-            f"[evidence] {item['pdb']}: version={item.get('version_ok')}, "
+            f"[evidence] {item.get('label') or item['pdb']}: "
+            f"version={item.get('version_ok')}, "
             f"chi_header={item.get('chi_header_ok')}, "
             f"chi_values={item.get('chi_value_count')}, "
             f"nonzero={item.get('nonzero_chi')}, "

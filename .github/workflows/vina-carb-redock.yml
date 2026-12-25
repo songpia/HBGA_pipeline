@@ -16,7 +16,7 @@ on:
         default: false
         type: boolean
       only_pdb:
-        description: "Run only one PDB, e.g. 6K2N; leave empty for all"
+        description: "Run only one instance, e.g. 6K2N-G / 5CB7; leave empty for all"
         required: false
         default: ""
         type: string
@@ -26,34 +26,34 @@ permissions:
 
 jobs:
   redock:
-    name: redock ${{ matrix.pdb }}
+    name: redock ${{ matrix.instance }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     strategy:
       fail-fast: false
       matrix:
-        pdb: [6K2N, 5CB7, 4DRV, 4DS0]
+        instance: [6K2N-G, 6K2N-H, 5CB7, 4DRV, 4DS0]
 
     steps:
-      - name: Decide whether this PDB should run
+      - name: Decide whether this instance should run
         id: gate
         env:
           EVENT_NAME: ${{ github.event_name }}
-          ONLY_PDB: ${{ inputs.only_pdb }}
-          PDB: ${{ matrix.pdb }}
+          ONLY_INSTANCE: ${{ inputs.only_pdb }}
+          INSTANCE: ${{ matrix.instance }}
         run: |
           set -euo pipefail
           should_run=true
 
-          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$ONLY_PDB" ]; then
-            case ",$ONLY_PDB," in
-              *",$PDB,"*) ;;
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$ONLY_INSTANCE" ]; then
+            case ",$ONLY_INSTANCE," in
+              *",$INSTANCE,"*) ;;
               *) should_run=false ;;
             esac
           fi
 
           echo "run=$should_run" >> "$GITHUB_OUTPUT"
-          echo "PDB=$PDB selected=$should_run"
+          echo "INSTANCE=$INSTANCE selected=$should_run"
 
       - name: Checkout
         if: steps.gate.outputs.run == 'true'
@@ -86,7 +86,7 @@ jobs:
         run: |
           source tools/setup_vina_carb.sh
 
-      - name: Run Vina-Carb redock for ${{ matrix.pdb }}
+      - name: Run Vina-Carb redock for ${{ matrix.instance }}
         if: steps.gate.outputs.run == 'true'
         env:
           VINA_CARB_BIN: ${{ env.VINA_CARB_BIN }}
@@ -98,26 +98,35 @@ jobs:
           python tools/redock_validation.py \
             --engine vina-carb \
             --vina-carb-bin "$VINA_CARB_BIN" \
-            --only "${{ matrix.pdb }}" \
+            --only "${{ matrix.instance }}" \
             --timeout 10800
 
-      - name: Check CHI evidence for ${{ matrix.pdb }}
+      - name: List produced files for ${{ matrix.instance }}
+        if: always() && steps.gate.outputs.run == 'true'
+        run: |
+          echo "=== result.json ==="
+          find output/redock_validation -type f -name "result.json" -print || true
+          echo "=== vina-carb logs ==="
+          find output/redock_validation -type f -name "*.log" -print || true
+          echo "=== tree ==="
+          ls -R output/redock_validation || true
+
+      - name: Check CHI evidence for ${{ matrix.instance }}
         if: always() && steps.gate.outputs.run == 'true'
         env:
           REQUIRE_CHI_EVIDENCE: "true"
           REQUIRE_NONZERO_CHI: ${{ github.event_name == 'workflow_dispatch' && inputs.require_nonzero_chi || 'false' }}
         run: |
           python tools/check_redock_gate.py \
-            --json "output/redock_validation/${{ matrix.pdb }}/result.json" \
-            --output-dir "output/redock_validation/${{ matrix.pdb }}"
+            --output-dir "output/redock_validation/${{ matrix.instance }}"
 
-      - name: Upload ${{ matrix.pdb }} artifacts
+      - name: Upload ${{ matrix.instance }} artifacts
         if: always() && steps.gate.outputs.run == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: redock-${{ matrix.pdb }}
+          name: redock-${{ matrix.instance }}
           path: |
-            output/redock_validation/${{ matrix.pdb }}
+            output/redock_validation/${{ matrix.instance }}
           if-no-files-found: warn
           retention-days: 30
 
