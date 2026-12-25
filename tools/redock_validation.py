@@ -143,14 +143,33 @@ def extract_receptor_pdb(pdb_path, protein_chain, out_path):
 
 
 def prepare_receptor(receptor_pdb, outdir):
-    pdbqt = Path(outdir) / "receptor.pdbqt"
-    p = subprocess.run(["mk_prepare_receptor", "--read_pdb", str(receptor_pdb),
-                        "-x", "--default_altloc", "A", "-p", str(pdbqt)],
-                       capture_output=True, text=True, errors="ignore")
-    if p.returncode != 0 or not pdbqt.exists():
-        raise RuntimeError(f"meeko 受体制备失败: {p.stderr[-300:]}")
-    return pdbqt
+    """Prepare receptor PDBQT with Open Babel."""
+    outdir = Path(outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
+    pdbqt = outdir / "receptor.pdbqt"
 
+    cmd = [
+        "obabel",
+        str(receptor_pdb),
+        "-O",
+        str(pdbqt),
+        "-xh",
+        "--partialcharge",
+        "gasteiger",
+    ]
+    r = subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        errors="ignore",
+    )
+
+    if r.returncode != 0 or not pdbqt.exists() or pdbqt.stat().st_size == 0:
+        raise RuntimeError(
+            f"obabel receptor preparation failed: {r.stderr[-500:]}"
+        )
+
+    return pdbqt
 
 def prepare_ligand(ligand_pdb, outdir):
     mol2 = Path(outdir) / "ligand.mol2"
