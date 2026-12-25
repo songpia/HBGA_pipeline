@@ -21,6 +21,8 @@ import subprocess
 from pathlib import Path
 
 import numpy as np
+
+from redock_config import load_config, resolve_targets
 import MDAnalysis as mda
 from scipy.optimize import linear_sum_assignment
 
@@ -76,50 +78,105 @@ def _element_from_name(name):
     return c if c in "CNOPSH" else "?"
 
 
-def extract_ligand_pdb(pdb_path, ligand_chain, ligand_resnames, out_path):
-    """从原始 PDB 文本提取配体糖，保留 LINK/CONECT 连接，写为独立 PDB。"""
+def _resseq_in_ranges(resseq, ranges):
+    if not ranges:
+        return True
+    try:
+        r = int(resseq)
+    except (TypeError, ValueError):
+        return False
+    return any(lo <= r <= hi for lo, hi in ranges)
+
+
+def _ligand_atom_selected(ln, chains, resnames, resseq_ranges, exclude_resnames):
+    if not (ln.startswith("HETATM") or ln.startswith("ATOM")):
+        return False
+    chain = ln[21]
+    resname = ln[17:20].strip()
+    resseq = ln[22:26].strip()
+    if chains and chain not in set(chains):
+        return False
+    if resnames and resname not in set(resnames):
+        return False
+    if exclude_resnames and resname in set(exclude_resnames):
+        return False
+    if not _resseq_in_ranges(resseq, resseq_ranges):
+        return False
+    return True
+
+
+def extract_ligand_pdb(pdb_path, ligand_chain, ligand_resnames, out_path,
+                       chains=None, resseq_ranges=None, exclude_resnames=None):
+    """??? PDB ?????????? LINK/CONECT ??????? PDB?
+
+    ??????ligand_chain ??????chains ????????
+    resseq_ranges ? [(start, end), ...]?exclude_resnames ???? GOL ???????
+    """
+    chains = list(chains) if chains else ([ligand_chain] if ligand_chain else [])
+    resnames = set(ligand_resnames or [])
+    exclude_resnames = set(exclude_resnames or [])
     lines = open(pdb_path, encoding="utf-8", errors="ignore").read().splitlines()
     het_serials = set()
     het_lines = []
     for ln in lines:
-        if not (ln.startswith("HETATM") or ln.startswith("ATOM")):
-            continue
-        if ln[21] != ligand_chain:
-            continue
-        resname = ln[17:20].strip()
-        if resname not in ligand_resnames:
+        if not _ligand_atom_selected(
+            ln, chains, resnames, resseq_ranges, exclude_resnames
+        ):
             continue
         serial = ln[6:11].strip()
         het_serials.add(serial)
         het_lines.append(ln)
     if not het_lines:
-        raise RuntimeError(f"{pdb_path} 链 {ligand_chain} 无配体糖残基 {sorted(ligand_resnames)}")
+        raise RuntimeError(
+            f"{pdb_path} ?????????????"
+            f"chains={chains}, resnames={sorted(resnames)}, "
+            f"ranges={resseq_ranges}, exclude={sorted(exclude_resnames)}"
+        )
     out = list(het_lines)
     for ln in lines:
         if ln.startswith("CONECT"):
             serials = ln[6:].split()
-            if len(serials) >= 2 and serials[0] in het_serials and all(s in het_serials for s in serials[1:]):
+            if len(serials) >= 2 and serials[0] in het_serials and all(
+                x in het_serials for x in serials[1:]
+            ):
                 out.append(ln)
     for ln in lines:
         if ln.startswith("LINK"):
             r1 = ln[17:20].strip()
             r2 = ln[32:35].strip() if len(ln) >= 35 else ""
-            if r1 in ligand_resnames and r2 in ligand_resnames:
+            if (not resnames or r1 in resnames) and (not resnames or r2 in resnames):
                 out.append(ln)
     out.append("END")
     Path(out_path).write_text("\n".join(out) + "\n", encoding="utf-8")
     return out_path
 
 
-def contacting_protein_chain(pdb_path, ligand_chain, ligand_resnames, cutoff=4.5):
-    """受体链规则 = glycan_contacting：返回与糖原子最近的那条蛋白链。
 
-    6K2N 这类糖贴在链 B 而非最长链 A 的结构，若按 longest 取链会拿错受体。
+
+def contacting_protein_chain(pdb_path, ligand_chain, ligand_resnames, cutoff=4.5,
+                              chains=None, resseq_ranges=None, exclude_resnames=None):
+    """????? = glycan_contacting????????????????
+
+    6K2N ?????? B ????? A ?????? longest ????????
     """
     u = mda.Universe(str(pdb_path))
-    lig = u.select_atoms(f"segid {ligand_chain} and resname {' '.join(sorted(ligand_resnames))}")
-    if not len(lig):
-        raise RuntimeError(f"{pdb_path} 链 {ligand_chain} 无配体糖 {sorted(ligand_resnames)}")
+    selected_atoms = []
+    for a in u.atoms:
+        if a.segid not in (chains or [ligand_chain]):
+            continue
+        if ligand_resnames and a.resname not in set(ligand_resnames):
+            continue
+        if exclude_resnames and a.resname in set(exclude_resnames):
+            continue
+        if not _resseq_in_ranges(a.resid, resseq_ranges):
+            continue
+        selected_atoms.append(a.index)
+    if not selected_atoms:
+        raise RuntimeError(
+            f"{pdb_path} ?????????????"
+            f"chains={chains}, resnames={sorted(ligand_resnames)}"
+        )
+    lig = u.atoms[selected_atoms]
     best = (None, None)
     for ch in sorted(set(u.select_atoms("protein").segids)):
         prot = u.select_atoms(f"segid {ch} and protein")
@@ -129,6 +186,8 @@ def contacting_protein_chain(pdb_path, ligand_chain, ligand_resnames, cutoff=4.5
         if best[1] is None or d < best[1]:
             best = (ch, d)
     return best[0], best[1]
+
+
 
 
 def extract_receptor_pdb(pdb_path, protein_chain, out_path):
@@ -391,157 +450,403 @@ def site_contact_recovery(protein_pdb, crystal_ligand_pdb, docked_heavy, site, o
     return n_rec, len(contacted), contacted
 
 
-def validate_complex(cfg, out_root, engine="vina", vina_carb_bin=VINA_CARB_BIN,
-                     exhaustiveness=32, n_poses=20, seed=20261224, timeout=7200):
-    pdb_id = cfg["pdb"]
-    pdb_path = REF_PDB / f"VP8_ref_{pdb_id}.pdb"
-    outdir = out_root / "redock_validation" / pdb_id
+def _target_output_dir(out_root, target, pdb_id=None):
+    pdb_id = pdb_id or getattr(target, "pdb_id", None) or target["pdb"]
+    target_id = getattr(target, "target_id", None) or target.get("target_id", pdb_id)
+    ligand_chain = getattr(target, "ligand_chain", None) or target.get("ligand_chain", "LIG")
+    return Path(out_root) / "redock_validation" / str(target_id) / str(ligand_chain)
+
+
+def _target_fields(target):
+    if hasattr(target, "to_dict"):
+        return target.to_dict()
+    return dict(target)
+
+
+def validate_target(target, out_root, engine="vina", vina_carb_bin=VINA_CARB_BIN,
+                     exhaustiveness=32, n_poses=20, seed=20261224, timeout=7200,
+                     prepare_only=False):
+    """??????????????
+
+    target ??? redock_config.TargetConfig??????? COMPLEXES ???
+    """
+    t = _target_fields(target)
+    pdb_id = Path(str(t.get("pdb") or "")).stem.replace("VP8_ref_", "")
+    pdb_path = Path(t.get("pdb_path") or (REF_PDB / f"VP8_ref_{pdb_id}.pdb"))
+    if not pdb_path.exists():
+        raise FileNotFoundError(f"{pdb_id} PDB ????{pdb_path}")
+
+    outdir = _target_output_dir(out_root, target, pdb_id)
     outdir.mkdir(parents=True, exist_ok=True)
 
-    ligand_pdb = extract_ligand_pdb(pdb_path, cfg["ligand_chain"], cfg["ligand_resnames"],
-                                    outdir / "ligand.pdb")
-    chain, chain_dist = contacting_protein_chain(pdb_path, cfg["ligand_chain"], cfg["ligand_resnames"])
+    chains = t.get("chains") or [t.get("ligand_chain")]
+    ligand_chain = t.get("ligand_chain") or chains[0]
+    resnames = set(t.get("ligand_resnames") or [])
+    ranges = t.get("resseq_ranges") or []
+    exclude = set(t.get("exclude_resnames") or [])
+    receptor_rule = (t.get("receptor") or {}).get("chain_rule", "glycan_contacting")
+    receptor_chain_cfg = (t.get("receptor") or {}).get("chain")
+
+    ligand_pdb = extract_ligand_pdb(
+        pdb_path,
+        ligand_chain,
+        resnames,
+        outdir / "ligand.pdb",
+        chains=chains,
+        resseq_ranges=ranges,
+        exclude_resnames=exclude,
+    )
+
+    if receptor_rule == "fixed" and receptor_chain_cfg:
+        chain = receptor_chain_cfg
+        chain_dist = None
+    else:
+        chain, chain_dist = contacting_protein_chain(
+            pdb_path,
+            ligand_chain,
+            resnames,
+            chains=chains,
+            resseq_ranges=ranges,
+            exclude_resnames=exclude,
+        )
+
     receptor_pdb = extract_receptor_pdb(pdb_path, chain, outdir / "receptor.pdb")
     receptor_pdbqt = prepare_receptor(receptor_pdb, outdir)
+
     if engine == "vina-carb":
         ligand_pdbqt = prepare_ligand_carb(ligand_pdb, outdir)
     else:
         ligand_pdbqt = prepare_ligand(ligand_pdb, outdir)
 
     center, size = ligand_span_box(ligand_pdb)
-    if engine == "vina-carb":
-        poses, stdout = run_vina_carb(receptor_pdbqt, ligand_pdbqt, center, size, outdir,
-                                      exhaustiveness=exhaustiveness, n_poses=n_poses,
-                                      seed=seed, bin_path=vina_carb_bin, timeout=timeout)
-    else:
-        poses, stdout = run_vina(receptor_pdbqt, ligand_pdbqt, center, size, outdir,
-                                 exhaustiveness=exhaustiveness, n_poses=n_poses,
-                                 seed=seed, timeout=timeout)
-    models = read_poses(poses)
 
-    crystal_heavy = _heavy_atoms_ligand(ligand_pdb)
-
-    # best_of_n：按 Vina 排名前 n 个 pose 中的最小 RMSD
-    rmsd_best = None
-    best_pose_idx = None
-    if crystal_heavy and models:
-        ranked = sorted(models.keys())
-        vals = {}
-        for k in ranked[:BEST_OF_N]:
-            r, _ = hungarian_rmsd(crystal_heavy, models[k])
-            if r is not None:
-                vals[k] = r
-        if vals:
-            best_pose_idx = min(vals, key=vals.get)
-            rmsd_best = round(vals[best_pose_idx], 2)
-
-    # top1 RMSD（对照参考）
-    rmsd_top1 = None
-    if crystal_heavy and models and ranked:
-        rmsd_top1, _ = hungarian_rmsd(crystal_heavy, models[ranked[0]])
-
-    # 位点残基接触回收率（在 best pose 上算）
-    n_rec = n_total = None
-    contacted = []
-    if crystal_heavy and best_pose_idx is not None:
-        n_rec, n_total, contacted = site_contact_recovery(
-            receptor_pdb, ligand_pdb, models[best_pose_idx],
-            cfg["site"], cfg["numbering_offset"])
-    rec_rate = round(n_rec / n_total, 3) if (n_total and n_total > 0) else None
+    docking_cfg = t.get("docking") or {}
+    exhaustiveness = docking_cfg.get("exhaustiveness", exhaustiveness)
+    n_poses = docking_cfg.get("num_modes", n_poses)
+    seed = docking_cfg.get("seed", seed)
+    timeout = docking_cfg.get("timeout", timeout)
+    chi_coeff = docking_cfg.get("chi_coeff", CHI_COEFF)
+    chi_cutoff = docking_cfg.get("chi_cutoff", CHI_CUTOFF)
 
     result = {
+        "target_id": t.get("target_id", pdb_id),
         "pdb": pdb_id,
-        "note": cfg["note"],
+        "ligand_chain": ligand_chain,
+        "ligand_chains": chains,
+        "ligand_resnames": sorted(resnames),
+        "resseq_ranges": ranges,
+        "exclude_resnames": sorted(exclude),
+        "mode": t.get("mode", "self_dock"),
+        "note": t.get("note", ""),
+        "pdb_path": str(pdb_path),
         "contacting_chain": chain,
         "chain_dist_A": round(chain_dist, 2) if chain_dist is not None else None,
+        "box_center_A": [round(float(x), 3) for x in center],
         "box_size_A": [round(s, 1) for s in size],
-        "rmsd_top1_A": round(rmsd_top1, 2) if rmsd_top1 is not None else None,
-        "rmsd_best5_A": rmsd_best,
-        "rmsd_pass": (rmsd_best is not None and rmsd_best <= RMSD_MAX),
-        "contact_recovery": rec_rate,
-        "contact_recovered": n_rec,
-        "contact_total": n_total,
-        "contacted_residues": contacted,
-        "contact_pass": (rec_rate is not None and rec_rate >= CONTACT_RECOVERY_MIN),
+        "engine": engine,
+        "prepare_only": prepare_only,
     }
+
+    if prepare_only:
+        result.update({
+            "status": "prepared",
+            "ligand_pdb": str(ligand_pdb),
+            "receptor_pdb": str(receptor_pdb),
+            "receptor_pdbqt": str(receptor_pdbqt),
+            "ligand_pdbqt": str(ligand_pdbqt),
+        })
+        return result
+
+    if engine == "vina-carb":
+        poses, stdout = run_vina_carb(
+            receptor_pdbqt, ligand_pdbqt, center, size, outdir,
+            exhaustiveness=exhaustiveness, n_poses=n_poses, seed=seed,
+            chi_coeff=chi_coeff, chi_cutoff=chi_cutoff,
+            bin_path=vina_carb_bin, timeout=timeout,
+        )
+    else:
+        poses, stdout = run_vina(
+            receptor_pdbqt, ligand_pdbqt, center, size, outdir,
+            exhaustiveness=exhaustiveness, n_poses=n_poses,
+            seed=seed, timeout=timeout,
+        )
+
+    models = read_poses(poses)
+    crystal_heavy = _heavy_atoms_ligand(ligand_pdb)
+    ranked = sorted(models.keys())
+
+    result.update({
+        "poses": str(poses),
+        "n_models": len(models),
+        "rmsd_top1_A": None,
+        "rmsd_best5_A": None,
+        "rmsd_pass": None,
+        "contact_recovery": None,
+        "contact_recovered": None,
+        "contact_total": None,
+        "contacted_residues": [],
+        "contact_pass": None,
+    })
+
+    mode = t.get("mode", "self_dock")
+    if mode == "predict":
+        result["status"] = "predicted"
+        result["rmsd_note"] = "predict ????????????? RMSD/??????"
+        return result
+
+    vals = {}
+    for k in ranked[:BEST_OF_N]:
+        r, _ = hungarian_rmsd(crystal_heavy, models[k])
+        if r is not None:
+            vals[k] = r
+
+    best_pose_idx = None
+    if vals:
+        best_pose_idx = min(vals, key=vals.get)
+        result["rmsd_best5_A"] = round(vals[best_pose_idx], 2)
+
+    if crystal_heavy and models and ranked:
+        rmsd_top1, _ = hungarian_rmsd(crystal_heavy, models[ranked[0]])
+        result["rmsd_top1_A"] = round(rmsd_top1, 2) if rmsd_top1 is not None else None
+
+    site_cfg = t.get("site") or {}
+    site_residues = site_cfg.get("residues") or []
+    offset = site_cfg.get("numbering_offset", 0)
+    if crystal_heavy and best_pose_idx is not None and site_residues:
+        n_rec, n_total, contacted = site_contact_recovery(
+            receptor_pdb, ligand_pdb, models[best_pose_idx],
+            site_residues, offset,
+        )
+        result["contact_recovered"] = n_rec
+        result["contact_total"] = n_total
+        result["contacted_residues"] = contacted
+        result["contact_recovery"] = (
+            round(n_rec / n_total, 3) if n_total else None
+        )
+
+    result["rmsd_pass"] = (
+        result["rmsd_best5_A"] is not None
+        and result["rmsd_best5_A"] <= RMSD_MAX
+    )
+    result["contact_pass"] = (
+        result["contact_recovery"] is not None
+        and result["contact_recovery"] >= CONTACT_RECOVERY_MIN
+    )
+    result["status"] = "completed"
     return result
+
+
+def validate_complex(cfg, out_root, engine="vina", vina_carb_bin=VINA_CARB_BIN,
+                     exhaustiveness=32, n_poses=20, seed=20261224, timeout=7200):
+    """????????? COMPLEXES ???"""
+    return validate_target(
+        cfg, out_root, engine=engine, vina_carb_bin=vina_carb_bin,
+        exhaustiveness=exhaustiveness, n_poses=n_poses, seed=seed,
+        timeout=timeout,
+    )
+
+
+
+
+def build_legacy_target_dict(target):
+    """
+    ? redock_config.TargetConfig ??? validate_target() ??????
+    ???????????????????????
+    """
+    if hasattr(target, "to_dict"):
+        raw = target.to_dict()
+    elif hasattr(target, "__dataclass_fields__"):
+        from dataclasses import asdict
+        raw = asdict(target)
+    else:
+        raw = dict(target)
+
+    t = dict(raw)
+
+    # ????????? PDB ?????????????
+    pdb_path = raw.get("pdb_path")
+    if pdb_path is not None:
+        t["pdb_path"] = str(pdb_path)
+        t.setdefault("pdb", Path(str(pdb_path)).name)
+    else:
+        t.setdefault("pdb", raw.get("pdb"))
+
+    # LigandSelection ??? dataclass??????? dict?
+    ligand = raw.get("ligand_selection")
+    if ligand is not None:
+        if hasattr(ligand, "__dataclass_fields__"):
+            from dataclasses import asdict
+            ligand = asdict(ligand)
+        if isinstance(ligand, dict):
+            chains = ligand.get("chains") or []
+            resnames = ligand.get("resnames") or []
+            ranges = ligand.get("resseq_ranges") or []
+            excludes = ligand.get("exclude_resnames") or []
+
+            t["ligand_chains"] = list(chains)
+            t["ligand_chain"] = (
+                chains[0] if chains else raw.get("ligand_chain")
+            )
+            t["ligand_resnames"] = list(resnames)
+            range_list = [list(x) for x in ranges if x is not None]
+            t["ligand_resseq_ranges"] = range_list
+            t["resseq_ranges"] = range_list
+            t["exclude_resnames"] = list(excludes)
+
+    # ?????????? TargetConfig ????????????
+    t.setdefault("receptor_chain_rule", raw.get("receptor_chain_rule"))
+    t.setdefault("receptor_chain", raw.get("receptor_chain"))
+    t.setdefault("contact_cutoff", raw.get("contact_cutoff"))
+    t.setdefault("site_name", raw.get("site_name"))
+    t.setdefault("site_residues", raw.get("site_residues"))
+    t.setdefault("numbering_offset", raw.get("numbering_offset"))
+
+    docking = raw.get("docking") or {}
+    if isinstance(docking, dict):
+        t["docking"] = docking
+
+    t.setdefault("target_id", raw.get("target_id"))
+    t.setdefault("mode", raw.get("mode", "self_dock"))
+    t.setdefault("note", raw.get("note", ""))
+
+    return t
 
 
 def main():
     import argparse
-    ap = argparse.ArgumentParser(description="HBGA 对接协议重对接（self-docking）验证")
-    ap.add_argument("--engine", choices=["vina", "vina-carb"], default="vina",
-                    help="对接引擎：vina（AutoDock Vina 1.2.7，Windows）或 vina-carb（糖专用 CHI 打分，Linux）")
+    ap = argparse.ArgumentParser(description="HBGA ????????self-docking???")
+    ap.add_argument("--config", default="config/redock/targets.yaml",
+                    help="YAML ??????? config/redock/targets.yaml")
+    ap.add_argument("--engine", choices=["vina", "vina-carb"], default=None,
+                    help="??????????? YAML defaults.engine")
     ap.add_argument("--vina-carb-bin", default=VINA_CARB_BIN,
-                    help="vina-carb 二进制路径（默认取环境变量 VINA_CARB_BIN 或 PATH 中的 vina-carb）")
+                    help="vina-carb ?????")
     ap.add_argument("--only", default="",
-                    help="只运行指定 PDB，逗号分隔，例如 6K2N,5CB7；默认运行全部")
-    ap.add_argument("--exhaustiveness", type=int, default=32,
-                    help="Vina/Vina-Carb exhaustiveness，默认 32")
-    ap.add_argument("--n-poses", type=int, default=20,
-                    help="输出 pose 数，默认 20")
-    ap.add_argument("--seed", type=int, default=20261224,
-                    help="随机种子，默认 20261224")
-    ap.add_argument("--timeout", type=int, default=7200,
-                    help="单个靶标超时秒数，默认 7200")
+                    help="????? target_id ? PDB???????? 6K2N-G,5CB7")
+    ap.add_argument("--mode", choices=["self_dock", "predict"], default=None,
+                    help="?? YAML ??????")
+    ap.add_argument("--prepare-only", action="store_true",
+                    help="??????????/??????????")
+    ap.add_argument("--output-dir", default="",
+                    help="???? output ???")
+    ap.add_argument("--exhaustiveness", type=int, default=None)
+    ap.add_argument("--n-poses", type=int, default=None)
+    ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--timeout", type=int, default=None)
     args = ap.parse_args()
 
-    if args.only:
-        wanted = {x.strip().upper() for x in args.only.split(",") if x.strip()}
-        selected = [c for c in COMPLEXES if c["pdb"].upper() in wanted]
-        missing = wanted - {c["pdb"].upper() for c in selected}
-        if missing:
-            raise SystemExit(f"未知 PDB：{sorted(missing)}；可选：{[c['pdb'] for c in COMPLEXES]}")
+    config_path = Path(args.config)
+    if config_path.exists():
+        config = load_config(config_path)
+        only_set = {
+            x.strip().upper()
+            for x in (args.only or "").split(",")
+            if x.strip()
+        } or None
+        selected = resolve_targets(config, config_path, only=only_set)
+        default_engine = (config.get("defaults") or {}).get("engine", "vina")
+        out_root = Path(args.output_dir) if args.output_dir else ROOT / "output"
+        config_meta = {
+            "config": str(config_path),
+            "mode": config.get("mode"),
+            "targets": [t.target_id for t in selected],
+        }
     else:
-        selected = COMPLEXES
+        # ? YAML ???? COMPLEXES ????????????
+        if args.only:
+            wanted = {x.strip().upper() for x in args.only.split(",") if x.strip()}
+            selected = [c for c in COMPLEXES if c["pdb"].upper() in wanted]
+            missing = wanted - {c["pdb"].upper() for c in selected}
+            if missing:
+                raise SystemExit(f"?? PDB?{sorted(missing)}")
+        else:
+            selected = COMPLEXES
+        default_engine = "vina"
+        out_root = Path(args.output_dir) if args.output_dir else ROOT / "output"
+        config_meta = {"config": None, "mode": "self_dock", "targets": [c["pdb"] for c in selected]}
 
-    out_root = ROOT / "output"
+    engine = args.engine or default_engine
     results = []
-    for cfg in selected:
-        case_dir = out_root / "redock_validation" / cfg["pdb"]
+    for target in selected:
+        t = build_legacy_target_dict(target)
+        target_id = t.get("target_id", t["pdb"])
+        case_dir = _target_output_dir(out_root, t)
         case_dir.mkdir(parents=True, exist_ok=True)
         try:
-            r = validate_complex(
-                cfg, out_root, engine=args.engine,
-                vina_carb_bin=args.vina_carb_bin,
-                exhaustiveness=args.exhaustiveness,
-                n_poses=args.n_poses,
-                seed=args.seed,
-                timeout=args.timeout,
-            )
+            kwargs = {
+                "engine": engine,
+                "vina_carb_bin": args.vina_carb_bin,
+                "prepare_only": args.prepare_only,
+            }
+            if args.exhaustiveness is not None:
+                kwargs["exhaustiveness"] = args.exhaustiveness
+            if args.n_poses is not None:
+                kwargs["n_poses"] = args.n_poses
+            if args.seed is not None:
+                kwargs["seed"] = args.seed
+            if args.timeout is not None:
+                kwargs["timeout"] = args.timeout
+            if args.mode:
+                t["mode"] = args.mode
+            r = validate_target(t, out_root, **kwargs)
             results.append(r)
             (case_dir / "result.json").write_text(
                 json.dumps(r, ensure_ascii=False, indent=2), encoding="utf-8"
             )
-            print(f"[OK] {r['pdb']} ({r['note']}): 接触链={r['contacting_chain']} "
-                  f"盒={r['box_size_A']}Å top1={r['rmsd_top1_A']}Å best5={r['rmsd_best5_A']}Å"
-                  f"(RMSD{'过' if r['rmsd_pass'] else '不过'}) "
-                  f"接触回收={r['contact_recovery']} ({r['contact_recovered']}/{r['contact_total']},"
-                  f"{'过' if r['contact_pass'] else '不过'})")
+            if args.prepare_only:
+                print(f"[PREPARED] {target_id} chain={r['ligand_chain']} "
+                      f"receptor={r['contacting_chain']} box={r['box_size_A']}")
+            elif r.get("mode") == "predict":
+                print(f"[PREDICT] {target_id} chain={r['ligand_chain']} "
+                      f"models={r.get('n_models')} box={r['box_size_A']}")
+            else:
+                print(
+                    f"[OK] {target_id} chain={r['ligand_chain']} "
+                    f"???={r['contacting_chain']} ?={r['box_size_A']}? "
+                    f"top1={r['rmsd_top1_A']}? best5={r['rmsd_best5_A']}? "
+                    f"(RMSD{'?' if r['rmsd_pass'] else '??'}) "
+                    f"????={r['contact_recovery']} "
+                    f"({r['contact_recovered']}/{r['contact_total']},"
+                    f"{'?' if r['contact_pass'] else '??'})"
+                )
         except Exception as e:
-            print(f"[FAIL] {cfg['pdb']}: {e}")
-            err = {"pdb": cfg["pdb"], "note": cfg["note"], "error": str(e)}
+            print(f"[FAIL] {target_id}: {e}")
+            err = {
+                "target_id": target_id,
+                "pdb": t.get("pdb"),
+                "ligand_chain": t.get("ligand_chain"),
+                "mode": t.get("mode", "self_dock"),
+                "note": t.get("note", ""),
+                "error": str(e),
+            }
             results.append(err)
             (case_dir / "result.json").write_text(
                 json.dumps(err, ensure_ascii=False, indent=2), encoding="utf-8"
             )
 
-    n_pass = sum(1 for r in results if r.get("rmsd_pass") and r.get("contact_pass"))
+    n_pass = sum(
+        1 for r in results
+        if r.get("mode") != "predict" and r.get("rmsd_pass") and r.get("contact_pass")
+    )
     out_json = out_root / "redock_validation.json"
-    out_json.write_text(json.dumps({"config": {
-        "engine": args.engine,
-        "box_mode": "ligand_span", "receptor_chain_rule": "glycan_contacting",
-        "rmsd_criterion": f"best_of_{BEST_OF_N}", "rmsd_max": RMSD_MAX,
-        "contact_cutoff_A": CONTACT_CUTOFF, "contact_recovery_min": CONTACT_RECOVERY_MIN,
+    out_json.write_text(json.dumps({
+        **config_meta,
+        "engine": engine,
+        "box_mode": "ligand_span",
+        "receptor_chain_rule": "glycan_contacting",
+        "rmsd_criterion": f"best_of_{BEST_OF_N}",
+        "rmsd_max": RMSD_MAX,
+        "contact_cutoff_A": CONTACT_CUTOFF,
+        "contact_recovery_min": CONTACT_RECOVERY_MIN,
         "min_targets_pass": 3,
-        "exhaustiveness": args.exhaustiveness,
-        "n_poses": args.n_poses,
-        "seed": args.seed,
-        "timeout_seconds": args.timeout,
-        "selected": [c["pdb"] for c in selected],
-    }, "n_pass": n_pass, "results": results},
-        ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"\n[完成] {n_pass}/{len(selected)} 靶标通过（全量闸门需 ≥3）；结果写入 {out_json}")
+        "prepare_only": args.prepare_only,
+        "results": results,
+    }, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    if args.prepare_only:
+        print(f"\n[??] ??? {len(results)}/{len(selected)} ???????? {out_json}")
+    else:
+        print(f"\n[??] {n_pass}/{len(selected)} ? self-dock ????????? {out_json}")
     return results
 
 

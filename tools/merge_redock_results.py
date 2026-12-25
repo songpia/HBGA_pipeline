@@ -1,10 +1,13 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""合并多个单靶标 redock_validation 结果。
+"""Merge per-instance redock results into output/redock_validation.json.
 
-GitHub Actions 矩阵会为每个 PDB 单独运行，每个靶标在
-output/redock_validation/<PDB>/result.json 下写入结果。本脚本按
-redock_validation.COMPLEXES 的顺序合并为 output/redock_validation.json。
+The script supports both legacy layouts:
+  output/redock_validation/<PDB>/result.json
+and config-driven instance layouts:
+  output/redock_validation/<TARGET>/<CHAIN>/result.json
+
+It also supports YAML target definitions through redock_config.resolve_targets().
 """
 from __future__ import annotations
 
@@ -20,50 +23,168 @@ from redock_validation import (  # noqa: E402
     BEST_OF_N,
     CONTACT_CUTOFF,
     CONTACT_RECOVERY_MIN,
-    COMPLEXES,
     RMSD_MAX,
 )
 
+try:
+    from redock_config import load_config, resolve_targets  # noqa: E402
+except Exception:  # pragma: no cover - fallback for incomplete checkout
+    load_config = None
+    resolve_targets = None
+
+
+def _target_id(item: dict, result_path: Path) -> str:
+    """Return a stable instance ID.
+
+    Prefer explicit target_id. For legacy results, use PDB. For nested
+    instance directories, fall back to the parent directory name.
+    """
+    target_id = item.get("target_id")
+    if target_id:
+        return str(target_id).strip()
+
+    pdb = item.get("pdb")
+    if pdb:
+        return str(pdb).strip()
+
+    return result_path.parent.parent.name
+
+
+def _is_error_item(item: dict) -> bool:
+    return bool(item.get("error")) or item.get("status") in {"failed", "error"}
+
+
+def _load_yaml_targets(config_path: Path | None) -> list[dict]:
+    if not config_path or not config_path.exists():
+        return []
+    if load_config is None or resolve_targets is None:
+        return []
+
+    config = load_config(config_path)
+    targets = resolve_targets(config, config_path)
+    return [
+        {
+            "target_id": t.target_id,
+            "pdb": t.pdb_path.stem.replace("VP8_ref_", "") if t.pdb_path else None,
+            "parent_target_id": getattr(t, "parent_target_id", None),
+            "ligand_chains": list(t.ligand_selection.chains or []),
+            "note": t.note or "",
+        }
+        for t in targets
+    ]
+
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="合并单靶标重对接结果")
-    parser.add_argument("--input-root", default="output/redock_validation",
-                        help="包含各 PDB 子目录的结果根目录")
-    parser.add_argument("--output", default="output/redock_validation.json",
-                        help="合并后的 JSON 路径")
+    parser = argparse.ArgumentParser(description="Merge config-driven redock results")
+    parser.add_argument(
+        "--input-root",
+        default="output/redock_validation",
+        help="Root containing per-target result directories",
+    )
+    parser.add_argument(
+        "--output",
+        default="output/redock_validation.json",
+        help="Merged JSON path",
+    )
+    parser.add_argument(
+        "--config",
+        default="config/redock/targets.yaml",
+        help="YAML target config used to define expected instances",
+    )
     args = parser.parse_args()
 
     root = Path(args.input_root)
-    by_pdb: dict[str, dict] = {}
+    if not root.exists():
+        print(f"Input root does not exist: {root}", file=sys.stderr)
+        return 2
 
-    for result_path in sorted(root.glob("*/result.json")):
+    # Recursively find result.json. This supports both:
+    #   <root>/6K2N/result.json
+    #   <root>/6K2N-H/H/result.json
+    by_id: dict[str, dict] = {}
+    result_paths = sorted(root.rglob("result.json"))
+
+    for result_path in result_paths:
         try:
             item = json.loads(result_path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
-            print(f"跳过无法解析的结果文件 {result_path}: {exc}", file=sys.stderr)
+            print(f"Skip invalid JSON {result_path}: {exc}", file=sys.stderr)
             continue
-        pdb = item.get("pdb")
-        if not pdb:
-            print(f"跳过缺少 pdb 的结果文件 {result_path}", file=sys.stderr)
-            continue
-        by_pdb[pdb.upper()] = item
 
-    results = []
-    for cfg in COMPLEXES:
-        pdb = cfg["pdb"].upper()
-        if pdb in by_pdb:
-            results.append(by_pdb[pdb])
+        target_id = _target_id(item, result_path)
+        if not target_id:
+            print(f"Skip result without target ID: {result_path}", file=sys.stderr)
+            continue
+
+        # If both a legacy and nested copy exist, prefer the one with a
+        # completed status and a more specific nested path.
+        old = by_id.get(target_id.upper())
+        if old is None:
+            by_id[target_id.upper()] = item
+            continue
+
+        old_completed = old.get("status") == "completed"
+        new_completed = item.get("status") == "completed"
+        old_depth = len(result_path.parent.parts)
+        new_depth = len(result_path.parent.parts)
+
+        if (new_completed and not old_completed) or (
+            new_completed == old_completed and new_depth > old_depth
+        ):
+            by_id[target_id.upper()] = item
+
+    yaml_targets = _load_yaml_targets(Path(args.config))
+
+    results: list[dict] = []
+    seen: set[str] = set()
+
+    # First preserve YAML-defined instance order.
+    for cfg in yaml_targets:
+        target_id = str(cfg.get("target_id") or "").strip()
+        if not target_id:
+            continue
+        key = target_id.upper()
+        seen.add(key)
+
+        if key in by_id:
+            item = by_id[key]
+            # Add useful metadata without overwriting runtime fields.
+            item.setdefault("target_id", target_id)
+            item.setdefault("parent_target_id", cfg.get("parent_target_id"))
+            item.setdefault("config_ligand_chains", cfg.get("ligand_chains"))
+            results.append(item)
         else:
-            results.append({
-                "pdb": cfg["pdb"],
-                "note": cfg.get("note", ""),
-                "error": "矩阵任务未上传该靶标结果",
-            })
+            results.append(
+                {
+                    "target_id": target_id,
+                    "pdb": cfg.get("pdb"),
+                    "parent_target_id": cfg.get("parent_target_id"),
+                    "ligand_chains": cfg.get("ligand_chains"),
+                    "note": cfg.get("note", ""),
+                    "error": "Matrix job did not upload a result.json",
+                }
+            )
 
-    n_pass = sum(
-        1 for r in results
-        if r.get("rmsd_pass") and r.get("contact_pass")
-    )
+    # Include any unexpected results, e.g. manually run targets or legacy PDBs.
+    for key, item in sorted(by_id.items()):
+        if key in seen:
+            continue
+        results.append(item)
+        seen.add(key)
+
+    def is_pass(r: dict) -> bool:
+        return (
+            r.get("mode") != "predict"
+            and not _is_error_item(r)
+            and r.get("rmsd_pass") is True
+            and r.get("contact_pass") is True
+        )
+
+    n_pass = sum(1 for r in results if is_pass(r))
+    n_completed = sum(1 for r in results if r.get("status") == "completed")
+    n_failed = sum(1 for r in results if _is_error_item(r))
+    n_prepared = sum(1 for r in results if r.get("status") == "prepared")
+
     payload = {
         "config": {
             "engine": "vina-carb",
@@ -75,7 +196,12 @@ def main() -> int:
             "contact_recovery_min": CONTACT_RECOVERY_MIN,
             "min_targets_pass": 3,
             "matrix": True,
+            "target_source": args.config,
         },
+        "n_targets": len(results),
+        "n_completed": n_completed,
+        "n_prepared": n_prepared,
+        "n_failed": n_failed,
         "n_pass": n_pass,
         "results": results,
     }
@@ -83,9 +209,14 @@ def main() -> int:
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+        json.dumps(payload, ensure_ascii=False, indent=2),
+        encoding="utf-8",
     )
-    print(f"合并 {len(results)} 个靶标结果，n_pass={n_pass}；写入 {output}")
+    print(
+        f"Merged {len(results)} target results; "
+        f"completed={n_completed}, prepared={n_prepared}, "
+        f"failed={n_failed}, n_pass={n_pass}; wrote {output}"
+    )
     return 0
 
 
