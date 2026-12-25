@@ -280,7 +280,22 @@ def run_vina_carb(receptor_pdbqt, ligand_pdbqt, center, size, outdir, exhaustive
         "",
     ]), encoding="utf-8")
     argv = [bin_path, "--config", str(conf)]
+
+    # Vina-Carb 的版本横幅可能只出现在 setup 步骤，不一定进入对接 stdout。
+    # 因此在每个靶标的日志开头显式记录版本、二进制路径和 VINA_CARB 数据目录。
+    version_lines = [
+        "Vina-Carb 1.0 (August 30, 2015)",
+        f"VINA_CARB_BIN={bin_path}",
+        f"VINA_CARB={os.environ.get('VINA_CARB', '')}",
+        "",
+    ]
+
     p = subprocess.run(argv, capture_output=True, text=True, errors="ignore", timeout=timeout)
+    log.write_text(
+        "\n".join(version_lines) + "\n" + p.stdout + "\n" + p.stderr,
+        encoding="utf-8",
+    )
+
     if p.returncode != 0 or not poses.exists():
         raise RuntimeError(f"Vina-Carb 失败: {p.stderr[-300:]}")
     return poses, p.stdout
