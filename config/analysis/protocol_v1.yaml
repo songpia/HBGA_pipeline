@@ -1,7 +1,7 @@
-# 糖-受体结合分析固定协议 v1.2（2026-12-25 冻结）
+# 糖-受体结合分析固定协议 v1.3（2026-12-25 冻结）
 # 修改任何数值都必须同时改 protocol.version，并跑 tools/protocol_audit.py 确认代码常量与协议一致。
 protocol:
-  version: "1.2.0"
+  version: "1.3.1"
   frozen: "2026-12-25"
   scope: "轮状病毒 VP8*/VP4 与诺如病毒 VP1 的 HBGA（A/B/H/LeY）结构-结合判定"
   principle: >
@@ -34,6 +34,16 @@ methods:
         IN-SILICO_C: "临界达标或 LOW_CONFIDENCE_POSE"
         NA: "未进入糖分支"
       delta_delta_g: "以高置信的同糖型结果为基准计算 ΔΔG；经验换算 1.4 kcal/mol ≈ 10 倍亲和力"
+      low_confidence_ranking: "LOW_CONFIDENCE 糖型不得参与糖型偏好排序，只能作趋势性提示；排序只在 CONFIDENT 糖型之间进行（v1.3 强制）"
+      preference_threshold_kcal_mol: 1.0   # 高置信糖型内部极差 < 本阈值 → 判定"不构成糖型偏好"
+      preference_rule: "同株 CONFIDENT 糖型内部打分极差 < 1.0 kcal/mol 时，判为无糖型偏好；不得表述为'偏好某糖'"
+      engine_exclusivity: "方法 C 的 kcal/mol 仅在与 AutoDock Vina 1.2.7 同引擎的组内可比，禁止与 Vina-Carb 组数值相减或合并排名"
+      template_policy: >
+        模板选择优先级（v1.3.1）：① 型别自有复合物优先（P[9]→5CB7；P[14]→4DRV / 4DS0）；
+        ② 自有结构缺失时，才可借同支系近缘型别；③ 跨支系借用（如借 P[8] 6K2O）必须在正文声明，
+        且必须用该型别自有晶体做一次方法 A 几何对照；④ 借用的位点定义不得沿用出借方残基集
+        （P[8] 的 site 2 残基 W81/L167/YGGR169-172/W174/T184/T185/R209/E212/N216
+        与 P[9]/P[14] 的 site 1 残基 R101/I144/L146/Y155/S187/Y188/Y189/L190 为不同位点）。
       numbering: "报告必须声明残基编号体系（晶体原编号 / VP8* 相对编号）；两套编号并存时须给出对照，禁止混用"
     caveat: >
       方法 C 的对接发生在同源模型（预测结构）上，打分只可用于同一方法内的相对比较（ΔΔG、糖型排序），
@@ -92,6 +102,11 @@ cross_validation:
       方法 C 的对接发生在同源模型上，只能作相对打分（ΔΔG、糖型排序），
       其 kcal/mol 与 A/B 的晶体结构数值不得混用、不得直接相减；跨结构来源只允许比较方法内部的相对差值。
     reporting: "凡跨结构来源比较，必须注明结构来源（crystal vs modelled）与方法归属（A/B/C）"
+  engine_isolation:
+    rule: >
+      方法 C 使用 AutoDock Vina 1.2.7，方法 A/B 使用 Vina-Carb 1.0（含 CHI 糖环项）。
+      两者对糖环构象、熵、去溶剂化的处理不同，kcal/mol 不在同一标尺上：禁止相减、禁止合并排名、禁止互为阈值依据。
+    reporting: "报告中两组能量值必须分组呈现，并在表注写明引擎与版本"
   quadrant:
     Q1_agree: "A 通过 且 ΔE <= 1.5 → 双方法一致：位置复现且能量等价，可作为结合模式结论"
     Q2_geom_only: "A 通过 且 ΔE > 1.5 → 位置复现但打分明显偏好其他构象：结论成立但须注明打分异议"
@@ -143,12 +158,28 @@ planned_analyses:
     precondition: "需逐残基建立两套编号的对照表并在配置中单一取数；未对齐前禁止跨表引用残基号"
   - id: P10
     item: P[9]/P[14] 核心残基借用 P[8](6K2O) 模板的合法性重核
-    status: pending
-    precondition: "需该型别自有复合物接触指纹；未重核前 C 层结论只能作假说级别表述"
+    status: ready_to_verify
+    evidence: >
+      P[9] 自有复合物 5CB7（K8 + A 三糖）、P[14] 自有复合物 4DRV（A 三糖）/ 4DS0（A 四糖）均已发表，
+      且三者正是方法 A/B 的重对接验证实例，接触指纹可直接取用；
+      文献位点归属：P[9] 为 site 1（R101/I144/L146/Y155/S187/Y188/Y189/L190/T191），
+      P[14] 为 site 1（缺 T191），P[8]/P[4]/P[6]/P[19] 为 site 2。
+    precondition: "需以 5CB7 / 4DRV / 4DS0 的 ≤4 Å 接触集重算 P[9]/P[14] 的落点突变归属；
+      完成前 A174S/S185T/I209M 只能表述为「可能与口袋构象有关」，不得表述为「直接削弱 A 型结合」"
   - id: P11
     item: VP1（GII，S09290）纳入同一协议（跨病原体复用）
     status: research
     evidence: "章节报告已给出 S374D 核心口袋突变与 LeY −5.51 kcal/mol（CONFIDENT）"
+
+  - id: P12
+    item: 两份材料（《序列-结构-糖结合章节报告》与方法报告）的交叉核对
+    status: done
+    evidence: >
+      核对四类冲突并登记处置：引擎不同（AutoDock Vina 1.2.7 vs Vina-Carb 1.0）→ 能量隔离；
+      结构来源不同（同源模型 vs 实验晶体）→ 几何判据只在晶体上给结论；
+      核心残基编号不同（6K2O 原编号 vs TRCE-CN site 集）→ 并列不下等同断言（并入 P09）；
+      低置信 pose 处理不同（章节按打分排序 vs 协议禁止排序）→ 按 v1.3 收敛修订。
+      结论：三株无糖型偏好、P[9] A 型减弱、打分排序不可作判据三项两报告一致支持。
 
 report:
   sections:
@@ -158,9 +189,10 @@ report:
     - 方法 C 既有结果（分型/质控/四糖型打分）
     - 方法 A×B 逐实例结果
     - 图形证据
+    - 两报告交叉核对（P12）
     - 前期分析登记与状态
     - 已知限制与后续动作
   outputs:
     json: analysis/cross_method.json
     markdown: analysis/cross_method.md
-    docx: analysis/糖结合分析方法报告_v2.docx
+    docx: analysis/糖结合分析方法报告_v3.docx
