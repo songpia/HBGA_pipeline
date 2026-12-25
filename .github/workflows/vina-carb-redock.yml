@@ -74,7 +74,7 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         run: |
           python -m pip install --upgrade pip
-          python -m pip install numpy scipy MDAnalysis mdanalysis meeko pdbfixer pyyaml
+          python -m pip install -r requirements-ci.txt
 
       - name: Syntax check
         if: steps.gate.outputs.run == 'true'
@@ -149,7 +149,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install numpy scipy MDAnalysis
+          python -m pip install -r requirements-ci.txt
 
       - name: Download redock artifacts
         uses: actions/download-artifact@v4

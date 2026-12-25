@@ -19,12 +19,26 @@ from pathlib import Path
 TOOLS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS_DIR))
 
-from redock_validation import (  # noqa: E402
-    BEST_OF_N,
-    CONTACT_CUTOFF,
-    CONTACT_RECOVERY_MIN,
-    RMSD_MAX,
-)
+try:
+    from redock_validation import (  # noqa: E402
+        BEST_OF_N,
+        CONTACT_CUTOFF,
+        CONTACT_RECOVERY_MIN,
+        RMSD_MAX,
+    )
+except Exception:  # 只合并结果时不应被 MDAnalysis 等重依赖阻断
+    # 与 tools/redock_validation.py 的默认值保持一致；
+    # 实际判据仍以 config/redock/targets.yaml 的 defaults 为准（见 _config_defaults）
+    BEST_OF_N = 5
+    CONTACT_CUTOFF = 4.0
+    CONTACT_RECOVERY_MIN = 0.8
+    RMSD_MAX = 2.0
+    print(
+        "[merge] 未能导入 redock_validation，改用内置默认判据 "
+        f"(RMSD_MAX={RMSD_MAX}, CONTACT_RECOVERY_MIN={CONTACT_RECOVERY_MIN}, "
+        f"CONTACT_CUTOFF={CONTACT_CUTOFF}, BEST_OF_N={BEST_OF_N})",
+        file=sys.stderr,
+    )
 
 try:
     from redock_config import load_config, resolve_targets  # noqa: E402
