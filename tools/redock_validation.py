@@ -143,16 +143,17 @@ def extract_receptor_pdb(pdb_path, protein_chain, out_path):
 
 
 def prepare_receptor(receptor_pdb, outdir):
-    """Prepare receptor PDBQT with Open Babel."""
+    """Prepare receptor PDBQT with Open Babel and keep only Vina-accepted records."""
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     pdbqt = outdir / "receptor.pdbqt"
+    raw_pdbqt = outdir / "receptor_raw.pdbqt"
 
     cmd = [
         "obabel",
         str(receptor_pdb),
         "-O",
-        str(pdbqt),
+        str(raw_pdbqt),
         "-xh",
         "--partialcharge",
         "gasteiger",
@@ -164,10 +165,29 @@ def prepare_receptor(receptor_pdb, outdir):
         errors="ignore",
     )
 
-    if r.returncode != 0 or not pdbqt.exists() or pdbqt.stat().st_size == 0:
+    if r.returncode != 0 or not raw_pdbqt.exists() or raw_pdbqt.stat().st_size == 0:
         raise RuntimeError(
             f"obabel receptor preparation failed: {r.stderr[-500:]}"
         )
+
+    accepted = {"ATOM", "HETATM", "TER", "END"}
+    kept = []
+    removed_tags = {}
+    for line in raw_pdbqt.read_text(encoding="utf-8", errors="ignore").splitlines():
+        tag = line[:6].strip()
+        if tag in accepted:
+            kept.append(line)
+        elif tag:
+            removed_tags[tag] = removed_tags.get(tag, 0) + 1
+
+    if not any(line.startswith("ATOM") for line in kept):
+        raise RuntimeError(
+            "Open Babel receptor PDBQT contains no ATOM records; "
+            f"removed tags={removed_tags}"
+        )
+
+    pdbqt.write_text("\n".join(kept) + "\n", encoding="utf-8")
+    raw_pdbqt.unlink(missing_ok=True)
 
     return pdbqt
 
