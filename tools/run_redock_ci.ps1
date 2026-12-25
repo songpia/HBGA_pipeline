@@ -144,6 +144,8 @@ function Start-CiRun {
 
     $body = @{
         ref    = $Ref
+        # 关键：不加这个参数，dispatches 只返回 204 无正文，必然拿不到 run id
+        return_run_details = $true
         inputs = @{
             only_pdb          = $Only
             enforce_gate      = $gateBool
@@ -152,19 +154,29 @@ function Start-CiRun {
     }
 
     Write-Host "[ci] 触发 workflow: $Workflow ref=$Ref only_pdb='$Only' enforce_gate=$gateBool nonzero_chi=$chiBool"
+    $dispatchAt = (Get-Date).ToUniversalTime()
     $resp = Invoke-Api -Method POST -Path "/repos/$Owner/$Repo/actions/workflows/$Workflow/dispatches" -Body $body
 
     $newId = [long]0
-    if ($resp -and $resp.workflow_run_id) {
-        $newId = [long]$resp.workflow_run_id
-    } else {
-        $runs = Invoke-Api -Path "/repos/$Owner/$Repo/actions/workflows/$Workflow/runs?event=workflow_dispatch&per_page=5"
-        if ($runs.workflow_runs -and $runs.workflow_runs.Count -gt 0) {
-            $newId = [long]$runs.workflow_runs[0].id
+    if ($resp -and $resp.workflow_run_id) { $newId = [long]$resp.workflow_run_id }
+
+    # GitHub 登记 dispatched run 有延迟，轮询等待而不是一次查询就放弃
+    for ($i = 0; $i -lt 20 -and $newId -le 0; $i++) {
+        Start-Sleep -Seconds 3
+        $runs = Invoke-Api -Path "/repos/$Owner/$Repo/actions/runs?per_page=10"
+        foreach ($cand in $runs.workflow_runs) {
+            $created = ([datetime]$cand.created_at).ToUniversalTime()
+            if ($created -ge $dispatchAt.AddMinutes(-2)) { $newId = [long]$cand.id; break }
         }
     }
 
-    if ($newId -le 0) { throw "已触发，但没能取回 run id，请稍后用 -Action status 手动确认。" }
+    if ($newId -le 0) {
+        # 兜底：不 throw，改用最新一次 run，让后续 status/logs/download 继续可用
+        $runs = Invoke-Api -Path "/repos/$Owner/$Repo/actions/runs?per_page=1"
+        if ($runs.workflow_runs.Count -gt 0) { $newId = [long]$runs.workflow_runs[0].id }
+        if ($newId -le 0) { throw "触发后未取回 run id，且仓库里没有任何 run。" }
+        Write-Warning "[ci] 未捕获到本次 dispatched run，改用最新 run id=$newId；请用 -Action status 核对提交与事件是否符合预期。"
+    }
 
     Set-Content -Path $StateFile -Value $newId -Encoding ASCII
     Write-Host "[ci] run id = $newId"
