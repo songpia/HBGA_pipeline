@@ -70,14 +70,34 @@ function Get-GitHubToken {
     if ($env:GITHUB_TOKEN) { return $env:GITHUB_TOKEN }
     if ($env:GH_TOKEN) { return $env:GH_TOKEN }
 
-    # 复用 git 的 credential helper（Windows 上通常是 manager）
-    $probe = "protocol=https`nhost=github.com`n`n"
-    $lines = $probe | git credential fill 2>$null
-    $line = $lines | Where-Object { $_ -match '^password=.' } | Select-Object -First 1
+    # 复用 git 的 credential helper（Windows 上通常是 manager）。
+    # 注意：Windows PowerShell 5.1 把多行字符串管道给原生程序会丢内容，
+    # 必须写成临时文件 + cmd 输入重定向。
+    $probeFile = Join-Path ([System.IO.Path]::GetTempPath()) 'redock_ci_gitcred.txt'
+    "protocol=https`nhost=github.com`n" | Set-Content -Path $probeFile -NoNewline -Encoding ascii
+
+    $oldEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $out = cmd /c "git credential fill < ""$probeFile"" 2>nul"
+    } finally {
+        $ErrorActionPreference = $oldEap
+        Remove-Item -LiteralPath $probeFile -Force -ErrorAction SilentlyContinue
+    }
+
+    $line = ($out -split "`n") | Where-Object { $_ -match '^password=.' } | Select-Object -First 1
     if (-not $line) {
         throw "拿不到 GitHub token。请设置环境变量 GITHUB_TOKEN，或安装 gh 并执行 gh auth login。"
     }
-    return ($line -replace '^password=', '')
+    return (($line -replace '^password=', '').Trim())
+}
+
+function Write-CurlConfig {
+    # curl 的 -K 配置文件，避免 token 出现在命令行里
+    $path = Join-Path ([System.IO.Path]::GetTempPath()) ("redock_ci_curl_{0}.cfg" -f [guid]::NewGuid().ToString('N'))
+    $line = 'header = "Authorization: Bearer ' + $script:Token + '"'
+    $line | Set-Content -Path $path -NoNewline -Encoding ascii
+    return $path
 }
 
 $script:Token = Get-GitHubToken
@@ -178,11 +198,12 @@ function Get-RunJobs {
 function Format-Duration {
     param($start, $end)
     if (-not $start) { return '-' }
-    $endTime = $end
-    if (-not $endTime) { $endTime = (Get-Date).ToUniversalTime() }
-    $s = [datetime]$start
-    $e = [datetime]$endTime
+    # API 返回的是 UTC 的 ISO 时间；Windows PowerShell 5.1 会把它转成本地时间，
+    # 必须两端都归一到 UTC 再相减，否则会出现 8 小时的负值。
+    $s = ([datetime]$start).ToUniversalTime()
+    if ($end) { $e = ([datetime]$end).ToUniversalTime() } else { $e = (Get-Date).ToUniversalTime() }
     $span = $e - $s
+    if ($span.TotalSeconds -lt 0) { $span = [timespan]::Zero }
     if ($span.TotalHours -ge 1) { return ('{0}h{1:d2}m' -f [int]$span.TotalHours, $span.Minutes) }
     return ('{0}m{1:d2}s' -f [int]$span.TotalMinutes, $span.Seconds)
 }
@@ -242,18 +263,21 @@ function Save-JobLogs {
     $outDir = Join-Path $LogDir "run-$Id"
     New-Item -ItemType Directory -Force -Path $outDir | Out-Null
     $jobs = Get-RunJobs -Id $Id
-    $cfg = "header = `"Authorization: Bearer $script:Token`""
-    foreach ($j in $jobs) {
-        $safe = ($j.name -replace '[^0-9A-Za-z._-]', '_')
-        $target = Join-Path $outDir ("{0}.zip" -f $safe)
-        $url = "https://api.github.com/repos/$Owner/$Repo/actions/jobs/$($j.id)/logs"
-        $cfg | curl.exe -K - -L -sS -o $target $url
-        if (Test-Path $target) {
-            $size = (Get-Item $target).Length
-            Write-Host ("[logs] {0} -> {1} ({2} bytes)" -f $j.name, $target, $size)
-        } else {
-            Write-Host ("[logs] {0} 下载失败" -f $j.name)
+    $cfg = Write-CurlConfig
+    try {
+        foreach ($j in $jobs) {
+            $safe = ($j.name -replace '[^0-9A-Za-z._-]', '_')
+            $target = Join-Path $outDir ("{0}.zip" -f $safe)
+            $url = "https://api.github.com/repos/$Owner/$Repo/actions/jobs/$($j.id)/logs"
+            curl.exe -K $cfg -L -sS -o $target $url
+            if (Test-Path $target) {
+                Write-Host ("[logs] {0} -> {1} ({2} bytes)" -f $j.name, $target, (Get-Item $target).Length)
+            } else {
+                Write-Host ("[logs] {0} 下载失败" -f $j.name)
+            }
         }
+    } finally {
+        Remove-Item -LiteralPath $cfg -Force -ErrorAction SilentlyContinue
     }
     Write-Host "[logs] 目录: $outDir"
 }
@@ -267,15 +291,19 @@ function Save-Artifacts {
         Write-Host "[art] 该 run 没有 artifact"
         return $outDir
     }
-    $cfg = "header = `"Authorization: Bearer $script:Token`""
-    foreach ($a in $arts.artifacts) {
-        $target = Join-Path $outDir ("{0}.zip" -f $a.name)
-        $cfg | curl.exe -K - -L -sS -o $target $a.archive_download_url
-        if (Test-Path $target) {
-            Write-Host ("[art] {0} -> {1} ({2} bytes)" -f $a.name, $target, (Get-Item $target).Length)
-        } else {
-            Write-Host ("[art] {0} 下载失败" -f $a.name)
+    $cfg = Write-CurlConfig
+    try {
+        foreach ($a in $arts.artifacts) {
+            $target = Join-Path $outDir ("{0}.zip" -f $a.name)
+            curl.exe -K $cfg -L -sS -o $target $a.archive_download_url
+            if (Test-Path $target) {
+                Write-Host ("[art] {0} -> {1} ({2} bytes)" -f $a.name, $target, (Get-Item $target).Length)
+            } else {
+                Write-Host ("[art] {0} 下载失败" -f $a.name)
+            }
         }
+    } finally {
+        Remove-Item -LiteralPath $cfg -Force -ErrorAction SilentlyContinue
     }
     Write-Host "[art] 目录: $outDir"
     return $outDir
