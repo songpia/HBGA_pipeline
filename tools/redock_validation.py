@@ -610,8 +610,16 @@ def validate_target(target, out_root, engine="vina", vina_carb_bin=VINA_CARB_BIN
         result["rmsd_top1_A"] = round(rmsd_top1, 2) if rmsd_top1 is not None else None
 
     site_cfg = t.get("site") or {}
-    site_residues = site_cfg.get("residues") or []
-    offset = site_cfg.get("numbering_offset", 0)
+    # build_legacy_target_dict() 把配置里的 site 拍平成了 top-level 的
+    # site_residues / numbering_offset，这里两种写法都要认。
+    site_residues = (
+        site_cfg.get("residues")
+        or t.get("site_residues")
+        or []
+    )
+    offset = site_cfg.get("numbering_offset")
+    if offset is None:
+        offset = t.get("numbering_offset") or 0
     if crystal_heavy and best_pose_idx is not None and site_residues:
         n_rec, n_total, contacted = site_contact_recovery(
             receptor_pdb, ligand_pdb, models[best_pose_idx],
