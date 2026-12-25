@@ -1,5 +1,5 @@
 {
-  "protocol_version": "1.1.0",
+  "protocol_version": "1.2.0",
   "checks": [
     {
       "item": "核心糖环原子集",
@@ -20,163 +20,248 @@
         "O5"
       ],
       "ok": true,
-      "source": "redock_validation.py"
+      "source": "redock_validation.py",
+      "level": "error"
     },
     {
       "item": "核心 RMSD 阈值 (Å)",
       "protocol": 2.0,
       "code": 2.0,
       "ok": true,
-      "source": "redock_validation.py"
+      "source": "redock_validation.py",
+      "level": "error"
     },
     {
       "item": "接触距离阈值 (Å)",
       "protocol": 4.0,
       "code": 4.0,
       "ok": true,
-      "source": "redock_validation.py"
+      "source": "redock_validation.py",
+      "level": "error"
     },
     {
       "item": "接触回收阈值",
       "protocol": 0.8,
       "code": 0.8,
       "ok": true,
-      "source": "redock_validation.py"
+      "source": "redock_validation.py",
+      "level": "error"
     },
     {
       "item": "pose 池（全部 pose）",
       "protocol": "best_of_all",
       "code": "int(os.environ.get(\"BEST_OF_N\", \"0\") or 0) or None",
       "ok": true,
-      "source": "redock_validation.py"
+      "source": "redock_validation.py",
+      "level": "error"
     },
     {
       "item": "pose 选择口径",
       "protocol": "core",
       "code": "os.environ.get(\"POSE_SELECT\", \"core\")",
       "ok": true,
-      "source": "redock_validation.py"
+      "source": "redock_validation.py",
+      "level": "error"
     },
     {
       "item": "闸门主判据",
       "protocol": "core",
       "code": "os.environ.get(\"GATE_RMSD_METRIC\", \"core\")",
       "ok": true,
-      "source": "redock_validation.py"
+      "source": "redock_validation.py",
+      "level": "error"
     },
     {
       "item": "默认盒 padding (Å)",
       "protocol": 8.0,
       "code": 8.0,
       "ok": true,
-      "source": "targets.yaml"
+      "source": "targets.yaml",
+      "level": "error"
     },
     {
       "item": "盒最小边长 (Å)",
       "protocol": 16.0,
       "code": 16.0,
       "ok": true,
-      "source": "targets.yaml"
+      "source": "targets.yaml",
+      "level": "error"
     },
     {
       "item": "引擎",
       "protocol": "vina-carb",
       "code": "vina-carb",
       "ok": true,
-      "source": "targets.yaml"
+      "source": "targets.yaml",
+      "level": "error"
     },
     {
       "item": "对接参数 exhaustiveness",
       "protocol": 32,
       "code": 32,
       "ok": true,
-      "source": "targets.yaml"
+      "source": "targets.yaml",
+      "level": "error"
     },
     {
       "item": "对接参数 n_poses",
       "protocol": 20,
       "code": 20,
       "ok": true,
-      "source": "targets.yaml"
+      "source": "targets.yaml",
+      "level": "error"
     },
     {
       "item": "对接参数 chi_coeff",
       "protocol": 1.0,
       "code": 1.0,
       "ok": true,
-      "source": "targets.yaml"
+      "source": "targets.yaml",
+      "level": "error"
     },
     {
       "item": "对接参数 chi_cutoff",
       "protocol": 0.0,
       "code": 0.0,
       "ok": true,
-      "source": "targets.yaml"
+      "source": "targets.yaml",
+      "level": "error"
     },
     {
       "item": "判定主口径 primary",
       "protocol": "core",
       "code": "core",
       "ok": true,
-      "source": "targets.yaml"
+      "source": "targets.yaml",
+      "level": "error"
     },
     {
       "item": "core_max 与协议一致",
       "protocol": 2.0,
       "code": 2.0,
       "ok": true,
-      "source": "targets.yaml"
+      "source": "targets.yaml",
+      "level": "error"
     },
     {
       "item": "候选 pose 范围 best_of",
       "protocol": "all",
       "code": "all",
       "ok": true,
-      "source": "targets.yaml"
+      "source": "targets.yaml",
+      "level": "error"
     },
     {
       "item": "select 口径",
       "protocol": "core",
       "code": "core",
       "ok": true,
-      "source": "targets.yaml"
+      "source": "targets.yaml",
+      "level": "error"
     },
     {
       "item": "接触回收 min_recovery",
       "protocol": 0.8,
       "code": 0.8,
       "ok": true,
-      "source": "targets.yaml"
+      "source": "targets.yaml",
+      "level": "error"
     },
     {
       "item": "遗留 defaults.best_of_n 不冲突",
       "protocol": "未使用",
       "code": null,
       "ok": true,
-      "source": "targets.yaml"
+      "source": "targets.yaml",
+      "level": "error"
     },
     {
       "item": "workflow 暴露 box_padding",
       "protocol": true,
       "code": "inputs.box_padding",
       "ok": true,
-      "source": "workflow"
+      "source": "workflow",
+      "level": "error"
     },
     {
       "item": "workflow 暴露 seed",
       "protocol": true,
       "code": "inputs.seed",
       "ok": true,
-      "source": "workflow"
+      "source": "workflow",
+      "level": "error"
     },
     {
       "item": "workflow 透传 ONLY_INSTANCE",
       "protocol": true,
       "code": "Merge ONLY_INSTANCE",
       "ok": true,
-      "source": "workflow"
+      "source": "workflow",
+      "level": "error"
+    },
+    {
+      "item": "C 层引擎",
+      "protocol": "AutoDock Vina 1.2.7",
+      "code": "AutoDock Vina 1.2.7",
+      "ok": true,
+      "source": "chapter_report_facts",
+      "level": "error"
+    },
+    {
+      "item": "C 层打分单位",
+      "protocol": "kcal/mol",
+      "code": "kcal/mol",
+      "ok": true,
+      "source": "chapter_report_facts",
+      "level": "error"
+    },
+    {
+      "item": "C 层核心残基集",
+      "protocol": [
+        154,
+        155,
+        172,
+        174,
+        184,
+        185,
+        209,
+        212,
+        216
+      ],
+      "code": [
+        154,
+        155,
+        172,
+        174,
+        184,
+        185,
+        209,
+        212,
+        216
+      ],
+      "ok": true,
+      "source": "chapter_report_facts",
+      "level": "error"
+    },
+    {
+      "item": "C 层糖型清单",
+      "protocol": [
+        "A",
+        "B",
+        "H",
+        "LeY"
+      ],
+      "code": [
+        "A",
+        "B",
+        "H",
+        "LeY"
+      ],
+      "ok": true,
+      "source": "chapter_report_facts",
+      "level": "error"
     }
   ],
-  "n_checks": 23,
+  "n_checks": 27,
   "n_drift": 0
 }

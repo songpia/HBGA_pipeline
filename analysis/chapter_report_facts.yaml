@@ -1,0 +1,99 @@
+# 方法 C 既有结果摘录（人工转录，数值原样引用，不做任何换算）
+# 来源：C:\Users\ljs\Desktop\Dpan\腹综监测数据\序列-结构-糖结合章节报告.docx
+# 转录日期：2026-12-25
+# 说明：本文件只承载"方法 C（序列-结构-糖结合）"的既有结果，供报告与审计引用；
+#       任何数值修改都必须在源文档层面修正后重新转录。
+source:
+  path: "C:/Users/ljs/Desktop/Dpan/腹综监测数据/序列-结构-糖结合章节报告.docx"
+  transcript_date: "2026-12-25"
+  engine: "AutoDock Vina 1.2.7"
+  modeling: "Modeller 10.9 同源建模，VP8* 以 6K2O 为模板；VP1 用已解析结构"
+  score_unit: kcal/mol
+  conventions:
+    low_confidence_mark: "*"
+    confidence_rule: "岩藻糖残基与核心残基重原子 ≤4.0 Å 接触有效 → CONFIDENT，否则 LOW_CONFIDENCE"
+    numbering_note: "核心残基按 6K2O 原编号给出（R154/R155/R172/W174/T184/T185/R209/E212/N216）"
+
+core_pocket_residues_6k2o: [154, 155, 172, 174, 184, 185, 209, 212, 216]
+core_pocket_labels_6k2o: ["R154", "R155", "R172", "W174", "T184", "T185", "R209", "E212", "N216"]
+
+strains:
+  - strain: "208162"
+    protein: "VP8*"
+    ptype: "P[8]（基线）"
+    total_variants: 18
+    core_pocket_mutations: []
+    functional_sites: 0
+    molprobity: 0.816
+    structure_source: "provided（6K2O 模板）"
+  - strain: "23511021"
+    protein: "VP8*"
+    ptype: "P[9]（变异）"
+    total_variants: 63
+    core_pocket_mutations: ["A174S", "S185T", "I209M"]
+    functional_sites: 3
+    molprobity: 0.842
+    structure_source: "provided（6K2O 模板）"
+  - strain: "32325041800134P249VP4F"
+    protein: "VP8*"
+    ptype: "P[14]（A 型对照）"
+    total_variants: 19
+    core_pocket_mutations: []
+    functional_sites: 0
+    molprobity: 0.738
+    structure_source: "provided（6K2O 模板）"
+  - strain: "S09290"
+    protein: "VP1"
+    ptype: "GII"
+    total_variants: 113
+    core_pocket_mutations: ["S374D"]
+    functional_sites: ["S374D", "Y389I", "N395D"]
+    molprobity: 0.845
+    structure_source: "provided"
+
+glycan_scores:
+  - strain: "208162"
+    ptype: "P[8]"
+    A: -6.296
+    B: -7.595
+    H: -7.171
+    LeY: -6.185
+    low_confidence: ["B", "H"]
+  - strain: "23511021"
+    ptype: "P[9]"
+    A: -4.337
+    B: -4.217
+    H: -4.584
+    LeY: -4.668
+    low_confidence: ["B", "H"]
+  - strain: "32325041800134P249VP4F"
+    ptype: "P[14]"
+    A: -6.976
+    B: -6.617
+    H: -6.969
+    LeY: -6.619
+    low_confidence: []
+
+vp1_result:
+  strain: "S09290"
+  glycan: "LeY-HBGA"
+  score: -5.51
+  pose_confidence: "CONFIDENT"
+  fucose_contact: true
+  evidence_grade: "IN-SILICO_A"
+
+delta_delta_g:
+  pairs:
+    - comparison: "P[9] → P[14]（A 型，高置信基准）"
+      value: 2.64
+      meaning: "P[9] 的 A 型结合显著减弱"
+    - comparison: "P[9] → P[8]（A 型，高置信基准）"
+      value: 1.96
+      meaning: "P[9] 的 A 型结合低于基线 P[8] 株"
+  conversion_note: "1.4 kcal/mol ≈ 10 倍亲和力"
+
+declared_limitations:
+  - "建模对接为计算机分子模拟预测，仅供相对比较与结构机制假说"
+  - "Vina 打分仅用于同条件 pose 初筛，不宜直接定量比较不同毒株/糖型的绝对亲和力"
+  - "P[9]/P[14] 核心残基借用 P[8]（6K2O）模板"
+  - "尚需体外 HBGA 结合实验与肠道类器官中和实验验证"

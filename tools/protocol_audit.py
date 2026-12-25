@@ -51,18 +51,22 @@ def main() -> int:
     ap.add_argument("--validation-py", default=str(TOOLS / "redock_validation.py"))
     ap.add_argument("--redock-yaml", default=str(REPO / "config/redock/targets.yaml"))
     ap.add_argument("--workflow", default=str(REPO / ".github/workflows/vina-carb-redock.yml"))
+    ap.add_argument("--facts", default=str(REPO / "analysis/chapter_report_facts.yaml"),
+                    help="方法 C 既有结果摘录（人工转录自序列-结构-糖结合章节报告）")
     args = ap.parse_args()
 
     proto = yaml.safe_load(Path(args.protocol).read_text(encoding="utf-8"))
-    A, B = proto["methods"]["A_geometry_contact"], proto["methods"]["B_score_energy"]
+    A, B, C = (proto["methods"]["A_geometry_contact"], proto["methods"]["B_score_energy"],
+               proto["methods"]["C_sequence_structure_glycan"])
     val = Path(args.validation_py)
     cfg = yaml.safe_load(Path(args.redock_yaml).read_text(encoding="utf-8"))
     d, v, dock = cfg.get("defaults", {}), cfg.get("validation", {}), A["docking_params"]
 
     checks: list[dict] = []
 
-    def check(name, pv, cv, ok, source=""):
-        checks.append({"item": name, "protocol": pv, "code": cv, "ok": bool(ok), "source": source})
+    def check(name, pv, cv, ok, source="", level="error"):
+        checks.append({"item": name, "protocol": pv, "code": cv, "ok": bool(ok),
+                       "source": source, "level": level})
 
     # ---- 判据（代码常量）
     check("核心糖环原子集", A["core_atoms"], list(_names(_const_from_source(val, "CORE_ATOM_NAMES"))),
@@ -114,15 +118,44 @@ def main() -> int:
         check("workflow 暴露 seed", True, "inputs.seed", "seed" in text, "workflow")
         check("workflow 透传 ONLY_INSTANCE", True, "Merge ONLY_INSTANCE", "ONLY_INSTANCE" in text, "workflow")
 
-    drift = [c for c in checks if not c["ok"]]
+    # ---- 方法 C（序列-结构-糖结合）与既有结果摘录
+    facts_p = Path(args.facts)
+    if facts_p.exists():
+        f = yaml.safe_load(facts_p.read_text(encoding="utf-8"))
+        check("C 层引擎", C["engine"], f["source"]["engine"],
+              C["engine"] == f["source"]["engine"], "chapter_report_facts")
+        check("C 层打分单位", C["score_unit"], f["source"]["score_unit"],
+              C["score_unit"] == f["source"]["score_unit"], "chapter_report_facts")
+        check("C 层核心残基集", C["core_pocket_residues_6k2o"],
+              f["core_pocket_residues_6k2o"],
+              [int(x) for x in C["core_pocket_residues_6k2o"]]
+              == [int(x) for x in f["core_pocket_residues_6k2o"]], "chapter_report_facts")
+        hit_types = {k for row in f["glycan_scores"] for k in ("A", "B", "H", "LeY") if k in row}
+        check("C 层糖型清单", C["rules"]["glycan_types"], sorted(hit_types),
+              set(C["rules"]["glycan_types"]) == {"A", "B", "H", "LeY"}, "chapter_report_facts")
+    else:
+        check("C 层结果摘录文件存在", True, str(facts_p), False, "chapter_report_facts")
+
+    # 编号体系冲突：两套编号并存，属待对齐事项（提示级，不计入漂移）
+    site_res = d.get("site") or {}
+    if isinstance(site_res, dict) and site_res.get("residues"):
+        check("编号体系一致性（P09 待对齐）",
+              [int(x) for x in C["core_pocket_residues_6k2o"]],
+              [int(x) for x in site_res["residues"]],
+              set(int(x) for x in C["core_pocket_residues_6k2o"])
+              == set(int(x) for x in site_res["residues"]),
+              "targets.yaml（提示级，不阻断构建）", level="info")
+
+    drift = [c for c in checks if not c["ok"] and c.get("level") != "info"]
     payload = {"protocol_version": proto["protocol"]["version"],
                "checks": checks, "n_checks": len(checks), "n_drift": len(drift)}
     out = Path(args.protocol).parent / "protocol_audit.json"
     out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
     for c in checks:
-        print(f"[{'OK   ' if c['ok'] else 'DRIFT'}] {c['item']:<26} 协议={c['protocol']} 实际={c['code']} ({c['source']})")
-    print(f"[audit] {len(checks) - len(drift)}/{len(checks)} 项一致；写 {out}")
+        mark = "OK   " if c["ok"] else ("INFO " if c.get("level") == "info" else "DRIFT")
+        print(f"[{mark}] {c['item']:<28} 协议={c['protocol']} 实际={c['code']} ({c['source']})")
+    print(f"[audit] {len(checks) - len(drift)}/{len(checks)} 项一致（提示级不计入）；写 {out}")
     return 0 if not drift else 1
 
 
