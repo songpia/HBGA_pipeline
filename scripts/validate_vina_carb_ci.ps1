@@ -33,17 +33,25 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-Write-Host "`n== Matrix conditional check ==" -ForegroundColor Cyan
+Write-Host "`n== Matrix filtering check ==" -ForegroundColor Cyan
 $Text = Get-Content $Workflow -Raw
-if ($Text -notmatch "matrix\.selected") {
-    Write-Host "[FAIL] matrix.selected was not found" -ForegroundColor Red
+
+if ($Text -match '(?m)^\s*if:\s*\\\$\{\{\s*matrix\.') {
+    Write-Host "[FAIL] job-level or unsupported matrix expression found" -ForegroundColor Red
     exit 1
 }
-if ($Text -match "(?m)^\s*if:\s*\\\$\{\{\s*github\.event_name[^\n]*matrix\.pdb") {
-    Write-Host "[FAIL] job-level if still references matrix.pdb" -ForegroundColor Red
+
+if ($Text -notmatch "id:\s*gate") {
+    Write-Host "[FAIL] gate step was not found" -ForegroundColor Red
     exit 1
 }
-Write-Host "[OK] matrix filter is defined through include" -ForegroundColor Green
+
+if ($Text -notmatch "steps\.gate\.outputs\.run") {
+    Write-Host "[FAIL] downstream steps do not use gate output" -ForegroundColor Red
+    exit 1
+}
+
+Write-Host "[OK] matrix filtering uses a runtime gate step" -ForegroundColor Green
 
 Write-Host "`n== Python syntax check ==" -ForegroundColor Cyan
 python -m py_compile tools/redock_validation.py tools/merge_redock_results.py tools/check_redock_gate.py
