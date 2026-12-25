@@ -30,6 +30,11 @@ on:
         required: false
         default: ""
         type: string
+      box_padding:
+        description: "Override box padding around ligand span in Å (default 8.0); e.g. 4"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -112,6 +117,9 @@ jobs:
             fi
             if [ -n "${{ inputs.seed }}" ]; then
               extra+=(--seed "${{ inputs.seed }}")
+            fi
+            if [ -n "${{ inputs.box_padding }}" ]; then
+              extra+=(--box-padding "${{ inputs.box_padding }}")
             fi
           fi
           echo "extra args: ${extra[*]:-<none>}"

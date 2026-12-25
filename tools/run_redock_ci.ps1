@@ -30,6 +30,8 @@ param(
     # 搜索参数覆盖：留空=用 YAML 默认（exhaustiveness 32 / seed 20261224）
     [string]$Exhaustiveness = '',
     [string]$Seed = '',
+    # 盒 padding 覆盖：留空=用 YAML/默认 8.0 Å；4 = 收紧
+    [string]$BoxPadding = '',
 
     # 0 表示使用最近一次 run
     [long]$RunId = 0,
@@ -156,10 +158,11 @@ function Start-CiRun {
             require_nonzero_chi = $chiBool
             exhaustiveness    = $Exhaustiveness
             seed              = $Seed
+            box_padding       = $BoxPadding
         }
     }
 
-    Write-Host "[ci] 触发 workflow: $Workflow ref=$Ref only_pdb='$Only' enforce_gate=$gateBool nonzero_chi=$chiBool"
+    Write-Host "[ci] 触发 workflow: $Workflow ref=$Ref only_pdb='$Only' enforce_gate=$gateBool nonzero_chi=$chiBool seed='$Seed' box_padding='$BoxPadding'"
     $dispatchAt = (Get-Date).ToUniversalTime()
     $resp = Invoke-Api -Method POST -Path "/repos/$Owner/$Repo/actions/workflows/$Workflow/dispatches" -Body $body
 

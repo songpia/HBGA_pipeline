@@ -600,7 +600,7 @@ def _target_fields(target):
 
 def validate_target(target, out_root, engine="vina", vina_carb_bin=VINA_CARB_BIN,
                      exhaustiveness=32, n_poses=20, seed=20261224, timeout=7200,
-                     prepare_only=False):
+                     prepare_only=False, box_padding=None):
     """??????????????
 
     target ??? redock_config.TargetConfig??????? COMPLEXES ???
@@ -653,7 +653,10 @@ def validate_target(target, out_root, engine="vina", vina_carb_bin=VINA_CARB_BIN
     else:
         ligand_pdbqt = prepare_ligand(ligand_pdb, outdir)
 
-    center, size = ligand_span_box(ligand_pdb)
+    pad = box_padding
+    if pad is None:
+        pad = (t.get("docking") or {}).get("box_padding", BOX_PADDING)
+    center, size = ligand_span_box(ligand_pdb, padding=float(pad))
 
     docking_cfg = t.get("docking") or {}
     exhaustiveness = docking_cfg.get("exhaustiveness", exhaustiveness)
@@ -678,6 +681,7 @@ def validate_target(target, out_root, engine="vina", vina_carb_bin=VINA_CARB_BIN
         "chain_dist_A": round(chain_dist, 2) if chain_dist is not None else None,
         "box_center_A": [round(float(x), 3) for x in center],
         "box_size_A": [round(s, 1) for s in size],
+        "box_padding_A": float(pad),
         "engine": engine,
         "prepare_only": prepare_only,
     }
@@ -946,6 +950,8 @@ def main():
     ap.add_argument("--exhaustiveness", type=int, default=None)
     ap.add_argument("--n-poses", type=int, default=None)
     ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--box-padding", type=float, default=None,
+                    help="??????? 8.0 ????? Å")
     ap.add_argument("--timeout", type=int, default=None)
     args = ap.parse_args()
 
@@ -1000,6 +1006,8 @@ def main():
                 kwargs["seed"] = args.seed
             if args.timeout is not None:
                 kwargs["timeout"] = args.timeout
+            if args.box_padding is not None:
+                kwargs["box_padding"] = args.box_padding
             if args.mode:
                 t["mode"] = args.mode
             r = validate_target(t, out_root, **kwargs)
