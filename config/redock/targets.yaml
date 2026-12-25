@@ -1,4 +1,4 @@
-﻿version: 1
+version: 1
 engine: vina-carb
 mode: self_dock
 
@@ -20,7 +20,7 @@ defaults:
   rmsd_max: 2.0
   contact_recovery_min: 0.8
   contact_cutoff: 4.0
-  best_of_n: 5
+  # best_of_n 已废弃：候选 pose 范围由 validation.rmsd.best_of 控制（all = 全部输出 pose）
 
 # 判定口径（与 tools/redock_validation.py 中常量一致；改这里需同步改代码常量）
 validation:

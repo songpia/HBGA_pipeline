@@ -1,0 +1,116 @@
+# 糖-受体结合分析固定协议 v1.0（2026-12-25 冻结）
+# 修改任何数值都必须同时改 protocol.version，并跑 tools/protocol_audit.py 确认代码常量与协议一致。
+protocol:
+  version: "1.1.0"
+  frozen: "2026-12-25"
+  scope: "轮状病毒 VP8*/VP4 与 HBGA 糖（A/B/H/LeY 型）的结构-结合判定"
+  principle: >
+    两种方法各自独立、互为对照：方法 A 判断"是否复现晶体结合模式"（几何+接触，可解释性强、无打分函数依赖）；
+    方法 B 判断"打分函数是否认可该结合模式"（能量排序，反映势能面偏好）。
+    任一方法单独使用都有系统性盲区（A 不看能量、B 不看绝对位置），因此固定为"双方法交叉核验"。
+
+methods:
+  # ---------------------------------------------------------------- 方法 A
+  A_geometry_contact:
+    name: 几何-接触双闸门重对接验证
+    engine: vina-carb
+    pose_pool: best_of_all          # 全部输出 pose 参与挑选，禁止 top-N 截断
+    pose_select: core               # 按糖环核心 RMSD 挑，并在同一 pose 上计接触回收
+    receptor: fixed_rigid           # 受体固定（不叠合受体），RMSD 为原位 RMSD
+    core_atoms: [C1, C2, C3, C4, C5, O5]
+    core_rmsd_max_A: 2.0            # 主判据（闸门 1）
+    allatom_rmsd: report_only       # 全原子照实报告，不作判据
+    ligand_self_alignment: forbidden # 配体自身叠合后 RMSD 退化为 0.1-0.4 Å，无判别力
+    contact_cutoff_A: 4.0           # 重原子距离阈值
+    contact_recovery_min: 0.8       # 闸门 2（晶体接触集被 pose 覆盖的比例）
+    pass_rule: "core_rmsd <= 2.0 AND contact_recovery >= 0.8"
+    box:
+      default_padding_A: 8.0
+      min_edge_A: 16.0
+      ensemble_paddings_A: [8.0, 4.0]
+      rationale: "padding 是实测有效的搜索空间杠杆，但方向按实例不同，故作为可枚举配置维度做集成"
+    ensemble_selection: "both_gates > geometry_only > lower_core_rmsd > higher_contact"
+    docking_params:
+      exhaustiveness: 32
+      n_poses: 20
+      chi_coeff: 1.0
+      chi_cutoff: 0.0
+
+  # ---------------------------------------------------------------- 方法 B
+  B_score_energy:
+    name: 打分函数/结合能一致性判定
+    engine: vina-carb               # CHI 加权的糖专用打分，输出 kcal/mol
+    score_field: "REMARK VINA RESULT 第一列"
+    selection: top1_score           # 打分最优 pose（方法 A 不看它，构成独立口径）
+    metrics:
+      - top1_score_kcal_mol
+      - selected_pose_score_kcal_mol
+      - selected_pose_rank            # 方法 A 选中的 pose 在打分排序里的名次
+      - score_core_rho                # 全部 pose 的 Spearman(-score, core_RMSD)
+      - delta_E_kcal_mol              # 选中 pose 相对打分最优的能量差
+    energy_rule: "ΔE <= 1.5 kcal/mol 视为能量上等价；> 1.5 视为打分明显偏好另一构象"
+    cross_glycan_rule: "同一受体位点下 A/B/H/LeY 四糖型结合能横向比较，越低越优，差值 > 1.0 kcal/mol 才认定偏好"
+    caveat: >
+      Vina-Carb 打分含分子间 CHI 项，绝对值不可与实验结合自由能直接对齐，
+      只用于同一体系内的相对排序与"能量是否等价"判断。
+
+# ---------------------------------------------------------------- 交叉核验规则
+cross_validation:
+  axes: "方法A（几何是否复现晶体）× 方法B（ΔE 是否 ≤1.5 kcal/mol，即打分是否认为该 pose 与打分最优能量等价）"
+  quadrant:
+    Q1_agree: "A 通过 且 ΔE <= 1.5 → 双方法一致：位置复现且能量等价，可作为结合模式结论"
+    Q2_geom_only: "A 通过 且 ΔE > 1.5 → 位置复现但打分明显偏好其他构象：结论成立但须注明打分异议"
+    Q3_score_blind: "A 未过 且 ΔE <= 1.5 → 打分无判别力（全部 pose 能量挤在同一区间），几何是唯一有效判据"
+    Q4_double_fail: "A 未过 且 ΔE > 1.5 → 双重否证：位置不符且打分另有所好，该糖型在该位点无对接证据"
+  corroboration: >
+    当同一实例出现 Q3（ΔE≈0）时，必须同时报告 score-core 秩相关 ρ；
+    |ρ| < 0.3 表示打分排序与几何精度基本无关，此时不得用打分优劣替代几何判据。
+  reporting: "每个实例必须同时报告两种方法的数值与象限归属；Q2/Q3/Q4 不得表述为'结合模式已确立'，只能表述为'几何/能量证据的哪一种成立'"
+
+# ---------------------------------------------------------------- 前期拟开展分析登记
+planned_analyses:
+  - id: P01
+    item: 多 seed 复现（seed 是否改变结论）
+    status: done
+    evidence: "seed 20261224/20261225/20261226 三次 run 数值完全一致 → seed 非有效杠杆，固定为 20261224"
+  - id: P02
+    item: 盒 padding 枚举与集成
+    status: done
+    evidence: "tools/ensemble_redock_runs.py；6K2N-G pad4 达标，4DRV pad8 达标"
+  - id: P03
+    item: best_of_5 截断问题（改为全部 pose）
+    status: done
+    evidence: "best_of_all + POSE_SELECT=core"
+  - id: P04
+    item: 型别判定与模板绑定表复核（避免分型标签错导致模板绑定错）
+    status: pending
+    precondition: "需各样本 VP8* 序列与分型标签的对照表；本协议只约束判定口径，不改样本标签"
+  - id: P05
+    item: site_3b 残基集按 6K2O / P[8]-Le b ≤4 Å 接触指纹重算（当前 provisional 167/172/174/184/185/209/212）
+    status: pending
+    precondition: "需 6K2O 或 P[8]-Le b 复合物坐标；本协议暂按 provisional 集合报告并标注"
+  - id: P06
+    item: A/B/H/LeY 四糖型结合能横向比较（方法 B 的跨糖型分支）
+    status: pilot
+    evidence: "P[9]（3 核心突变）四糖型 CHI 打分：A -4.34、B -4.22、H -4.58、LeY -4.67 kcal/mol"
+  - id: P07
+    item: 位点残基接触集审计（site_1 九残基是否被 pose 覆盖）
+    status: done
+    evidence: "result.json 的 contacted_residues + contact_recovery 逐实例输出"
+  - id: P08
+    item: 5CB7 / 4DS0 几何不达标的机制排查（受体刚性 vs 打分函数）
+    status: pending
+    precondition: "需侧链柔性采样或换打分引擎复算；本协议先把它们固定在 Q3/Q1 象限并标注为已知限制"
+
+report:
+  sections:
+    - 方法定义与参数锁定
+    - 交叉核验象限规则
+    - 逐实例双方法结果表
+    - 图形证据（结构叠加、打分-几何错位）
+    - 前期分析登记与状态
+    - 已知限制与后续动作
+  outputs:
+    json: analysis/cross_method.json
+    markdown: analysis/cross_method.md
+    docx: analysis/糖结合分析方法报告_v1.docx
