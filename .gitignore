@@ -28,3 +28,5 @@ tools/vina_carb_src/**/vina_split
 # 系统文件
 .DS_Store
 Thumbs.db
+
+scripts/archive/
