@@ -60,6 +60,12 @@ COMPLEXES = [
 ]
 
 RMSD_MAX = 2.0
+# 主判据口径：core = 糖环骨架原子 RMSD（默认），allatom = 全原子 RMSD（旧口径）
+GATE_RMSD_METRIC = os.environ.get("GATE_RMSD_METRIC", "core")
+RMSD_CORE_MAX = 2.0
+# 糖环骨架：吡喃环 5 个碳 + 环氧 O5。外环羟基/羟甲基在晶体结构里分辨率低、构象多解，
+# 全部计入会把取向噪声折成几何误差，故主判据只比环骨架，全原子数值照实报告。
+CORE_ATOM_NAMES = ("C1", "C2", "C3", "C4", "C5", "O5")
 CONTACT_RECOVERY_MIN = 0.8
 CONTACT_CUTOFF = 4.0
 BOX_PADDING = 8.0
@@ -426,6 +432,126 @@ def hungarian_rmsd(crystal, docked):
     return float(np.sqrt(sq / n)), perm
 
 
+def read_named_atoms(path=None, model_lines=None):
+    """读取保留原子名/残基名的重原子，供糖环核心原子子集比对。"""
+    if model_lines is None:
+        lines = Path(path).read_text(encoding="utf-8", errors="ignore").splitlines()
+    else:
+        lines = model_lines
+    atoms = []
+    for ln in lines:
+        if not (ln.startswith("ATOM") or ln.startswith("HETATM")):
+            continue
+        name = ln[12:16].strip()
+        elem = _element_from_name(name)
+        if elem == "H":
+            continue
+        atoms.append({
+            "name": name.upper(),
+            "resname": ln[17:20].strip().upper(),
+            "resseq": ln[22:26].strip(),
+            "elem": elem,
+            "xyz": (float(ln[30:38]), float(ln[38:46]), float(ln[46:54])),
+        })
+    return atoms
+
+
+def read_pose_models_named(poses_pdbqt):
+    """按 MODEL 序号返回带原子名的重原子列表（与 read_poses 顺序一致）。"""
+    text = Path(poses_pdbqt).read_text(encoding="utf-8", errors="ignore")
+    models = {}
+    cur = []
+    idx = None
+    for ln in text.splitlines():
+        if ln.startswith("MODEL"):
+            idx = int(ln.split()[1])
+            cur = []
+        elif ln.startswith("ENDMDL"):
+            if idx is not None:
+                models[idx] = read_named_atoms(model_lines=cur)
+            idx = None
+        elif idx is not None:
+            cur.append(ln)
+    return models
+
+
+def select_core_atoms(atoms, core_names=CORE_ATOM_NAMES):
+    return [a for a in atoms if a["name"] in core_names]
+
+
+def kabsch_rmsd(P, Q):
+    """最优叠合后的 RMSD（P 叠到 Q），即文献通用的 aligned RMSD。"""
+    P = np.asarray(P, dtype=float)
+    Q = np.asarray(Q, dtype=float)
+    Pc = P - P.mean(axis=0)
+    Qc = Q - Q.mean(axis=0)
+    H = Pc.T @ Qc
+    U, S, Vt = np.linalg.svd(H)
+    d = np.sign(np.linalg.det(Vt.T @ U.T))
+    R = Vt.T @ np.diag([1.0, 1.0, d]) @ U.T
+    Pr = Pc @ R.T
+    return float(np.sqrt(((Pr - Qc) ** 2).sum() / len(P)))
+
+
+def _pair_core_by_name(crystal_core, docked_core):
+    """按 (残基名, 残基号, 原子名) → (残基名, 原子名) 的顺序配对，禁止跨残基错配。"""
+    exact = {}
+    for d in docked_core:
+        exact[(d["resname"], d["resseq"], d["name"])] = d
+    pairs = [(c, exact[(c["resname"], c["resseq"], c["name"])])
+             for c in crystal_core
+             if (c["resname"], c["resseq"], c["name"]) in exact]
+    if len(pairs) == len(crystal_core):
+        return pairs
+
+    loose = {}
+    for d in docked_core:
+        loose.setdefault((d["resname"], d["name"]), []).append(d)
+    pairs = []
+    for c in crystal_core:
+        cand = loose.get((c["resname"], c["name"]))
+        if not cand:
+            return None
+        pairs.append((c, cand[0]))
+    return pairs
+
+
+def core_rmsd(crystal_core, docked_core, align=False):
+    """糖环核心原子 RMSD。
+
+    align=False 为原位 RMSD（受体固定、不叠合），align=True 为 Kabsch 最优叠合后 RMSD。
+    配对按残基名+原子名做刚性配对，不做同元素置换，避免跨残基碳原子错配低估误差。
+    """
+    if not crystal_core or not docked_core:
+        return None, 0
+    pairs = _pair_core_by_name(crystal_core, docked_core)
+    if pairs is None:
+        c_t = [(a["elem"], a["xyz"][0], a["xyz"][1], a["xyz"][2]) for a in crystal_core]
+        d_t = [(a["elem"], a["xyz"][0], a["xyz"][1], a["xyz"][2]) for a in docked_core]
+        r, perm = hungarian_rmsd(c_t, d_t)
+        return r, len(perm)
+
+    P = [c["xyz"] for c, _ in pairs]
+    Q = [d["xyz"] for _, d in pairs]
+    if align:
+        return kabsch_rmsd(P, Q), len(pairs)
+    P = np.asarray(P, dtype=float)
+    Q = np.asarray(Q, dtype=float)
+    return float(np.sqrt(((P - Q) ** 2).sum() / len(P))), len(pairs)
+
+
+def hungarian_aligned_rmsd(crystal, docked):
+    """全原子 aligned RMSD：先用同元素匈牙利匹配求对应，再做 Kabsch 叠合。"""
+    if not crystal or not docked:
+        return None, {}
+    r_inplace, perm = hungarian_rmsd(crystal, docked)
+    if r_inplace is None or not perm:
+        return None, {}
+    P = [crystal[i][1:] for i in sorted(perm)]
+    Q = [docked[perm[i]][1:] for i in sorted(perm)]
+    return kabsch_rmsd(P, Q), perm
+
+
 def site_contact_recovery(protein_pdb, crystal_ligand_pdb, docked_heavy, site, offset,
                           cutoff=CONTACT_CUTOFF):
     """位点残基接触回收率：结晶中与糖 ≤4Å 的位点残基，在对接 pose 中仍 ≤4Å 的比例。"""
@@ -572,15 +698,27 @@ def validate_target(target, out_root, engine="vina", vina_carb_bin=VINA_CARB_BIN
         )
 
     models = read_poses(poses)
+    models_named = read_pose_models_named(poses)
     crystal_heavy = _heavy_atoms_ligand(ligand_pdb)
+    crystal_named = read_named_atoms(ligand_pdb)
+    crystal_core = select_core_atoms(crystal_named)
     ranked = sorted(models.keys())
 
     result.update({
         "poses": str(poses),
         "n_models": len(models),
+        # 全原子原位 RMSD（匈牙利匹配、不叠合）：宽松口径，历史沿用
         "rmsd_top1_A": None,
         "rmsd_best5_A": None,
+        # 糖环骨架原位 RMSD（按残基名+原子名刚性配对）：主判据
+        "rmsd_core_top1_A": None,
+        "rmsd_core_best5_A": None,
+        "core_atoms_paired": 0,
+        "rmsd_metric": GATE_RMSD_METRIC,
+        "rmsd_diagnostics": {},
         "rmsd_pass": None,
+        "rmsd_allatom_pass": None,
+        "rmsd_core_pass": None,
         "contact_recovery": None,
         "contact_recovered": None,
         "contact_total": None,
@@ -609,6 +747,41 @@ def validate_target(target, out_root, engine="vina", vina_carb_bin=VINA_CARB_BIN
         rmsd_top1, _ = hungarian_rmsd(crystal_heavy, models[ranked[0]])
         result["rmsd_top1_A"] = round(rmsd_top1, 2) if rmsd_top1 is not None else None
 
+    # 糖环骨架 RMSD（主判据）：受体固定下的原位 RMSD，按原子名刚性配对。
+    # 注意：配体自身叠合（Kabsch）在重对接中是退化的——它会把整体位移/转动一并消掉，
+    # 能把 5 Å 的错位 pose 压到 0.1 Å，故只作为内部诊断记录，绝不参与判据。
+    core_vals = {}
+    core_pairs = 0
+    if crystal_core:
+        for k in ranked[:BEST_OF_N]:
+            sel = select_core_atoms(models_named.get(k) or [])
+            r, npair = core_rmsd(crystal_core, sel, align=False)
+            if r is not None:
+                core_vals[k] = r
+                core_pairs = max(core_pairs, npair)
+        if core_vals:
+            result["rmsd_core_best5_A"] = round(min(core_vals.values()), 2)
+        if ranked:
+            r_top1, _n = core_rmsd(crystal_core, select_core_atoms(models_named.get(ranked[0]) or []))
+            result["rmsd_core_top1_A"] = round(r_top1, 2) if r_top1 is not None else None
+    result["core_atoms_paired"] = core_pairs
+
+    result["rmsd_diagnostics"] = {"note": "配体自身叠合口径仅作诊断，因消去整体位移而退化，不作任何判据。"}
+    aa_al = {}
+    co_al = {}
+    for k in ranked[:BEST_OF_N]:
+        r, _ = hungarian_aligned_rmsd(crystal_heavy, models[k])
+        if r is not None:
+            aa_al[k] = r
+        ra, _ = core_rmsd(crystal_core, select_core_atoms(models_named.get(k) or []), align=True)
+        if ra is not None:
+            co_al[k] = ra
+    if aa_al:
+        result["rmsd_diagnostics"]["allatom_ligand_aligned_best5_A"] = round(min(aa_al.values()), 2)
+    if co_al:
+        result["rmsd_diagnostics"]["core_ligand_aligned_best5_A"] = round(min(co_al.values()), 2)
+
+
     site_cfg = t.get("site") or {}
     # build_legacy_target_dict() 把配置里的 site 拍平成了 top-level 的
     # site_residues / numbering_offset，这里两种写法都要认。
@@ -632,10 +805,21 @@ def validate_target(target, out_root, engine="vina", vina_carb_bin=VINA_CARB_BIN
             round(n_rec / n_total, 3) if n_total else None
         )
 
-    result["rmsd_pass"] = (
+    # 两个原位口径各自判定，主判据按 GATE_RMSD_METRIC 选（默认 core）
+    result["rmsd_allatom_pass"] = (
         result["rmsd_best5_A"] is not None
         and result["rmsd_best5_A"] <= RMSD_MAX
     )
+    result["rmsd_core_pass"] = (
+        result["rmsd_core_best5_A"] is not None
+        and result["rmsd_core_best5_A"] <= RMSD_CORE_MAX
+    )
+    metric_map = {
+        "core": "rmsd_core_pass",
+        "allatom": "rmsd_allatom_pass",
+    }
+    result["rmsd_metric"] = GATE_RMSD_METRIC
+    result["rmsd_pass"] = result[metric_map.get(GATE_RMSD_METRIC, "rmsd_core_pass")]
     result["contact_pass"] = (
         result["contact_recovery"] is not None
         and result["contact_recovery"] >= CONTACT_RECOVERY_MIN

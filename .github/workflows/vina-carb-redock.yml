@@ -20,6 +20,16 @@ on:
         required: false
         default: ""
         type: string
+      exhaustiveness:
+        description: "Override docking exhaustiveness (default 32); e.g. 64 or 128"
+        required: false
+        default: ""
+        type: string
+      seed:
+        description: "Override random seed (default 20261224)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -95,11 +105,22 @@ jobs:
         run: |
           set -euo pipefail
           source tools/setup_vina_carb.sh
+          extra=()
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ -n "${{ inputs.exhaustiveness }}" ]; then
+              extra+=(--exhaustiveness "${{ inputs.exhaustiveness }}")
+            fi
+            if [ -n "${{ inputs.seed }}" ]; then
+              extra+=(--seed "${{ inputs.seed }}")
+            fi
+          fi
+          echo "extra args: ${extra[*]:-<none>}"
           python tools/redock_validation.py \
             --engine vina-carb \
             --vina-carb-bin "$VINA_CARB_BIN" \
             --only "${{ matrix.instance }}" \
-            --timeout 10800
+            --timeout 10800 \
+            "${extra[@]}"
 
       - name: List produced files for ${{ matrix.instance }}
         if: always() && steps.gate.outputs.run == 'true'
