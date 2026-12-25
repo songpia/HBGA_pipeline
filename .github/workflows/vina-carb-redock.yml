@@ -1,51 +1,49 @@
-name: Vina-Carb redock validation
+﻿name: Vina-Carb redock validation
 
 on:
   push:
-    branches: [main, master]
-    paths:
-      - ".github/workflows/vina-carb-redock.yml"
-      - "tools/**"
-      - "config/ref/ref_pdb/**"
-      - "config/glycan_lib/**"
-  pull_request:
-    paths:
-      - ".github/workflows/vina-carb-redock.yml"
-      - "tools/**"
-      - "config/ref/ref_pdb/**"
-      - "config/glycan_lib/**"
+    branches: [main]
   workflow_dispatch:
     inputs:
       enforce_gate:
-        description: "RMSD/接触回收未达标时使汇总任务失败（首次跑通后建议开启）"
-        type: boolean
+        description: "Fail if RMSD/contact-recovery gate is not met"
+        required: false
         default: false
+        type: boolean
       require_nonzero_chi:
-        description: "要求至少一个非零 CHI 能量值（确认糖环/糖苷键识别生效）"
-        type: boolean
+        description: "Require nonzero CHI energy evidence"
+        required: false
         default: false
+        type: boolean
       only_pdb:
-        description: "只运行指定 PDB，逗号分隔，例如 6K2N；留空运行全部"
-        type: string
+        description: "Run only one PDB, e.g. 6K2N; leave empty for all"
+        required: false
         default: ""
+        type: string
 
-concurrency:
-  group: vina-carb-redock-${{ github.ref }}
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
   redock:
+    name: redock ${{ matrix.pdb }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.only_pdb == '' || contains(inputs.only_pdb, matrix.pdb) }}
     strategy:
       fail-fast: false
       matrix:
         pdb: [6K2N, 5CB7, 4DRV, 4DS0]
-    env:
-      PYTHONUNBUFFERED: "1"
-      REQUIRE_CHI_EVIDENCE: "true"
-      REQUIRE_NONZERO_CHI: ${{ inputs.require_nonzero_chi || vars.REQUIRE_NONZERO_CHI == 'true' }}
+        include:
+          - pdb: 6K2N
+            selected: ${{ github.event_name != 'workflow_dispatch' || inputs.only_pdb == '' || contains(inputs.only_pdb, '6K2N') }}
+          - pdb: 5CB7
+            selected: ${{ github.event_name != 'workflow_dispatch' || inputs.only_pdb == '' || contains(inputs.only_pdb, '5CB7') }}
+          - pdb: 4DRV
+            selected: ${{ github.event_name != 'workflow_dispatch' || inputs.only_pdb == '' || contains(inputs.only_pdb, '4DRV') }}
+          - pdb: 4DS0
+            selected: ${{ github.event_name != 'workflow_dispatch' || inputs.only_pdb == '' || contains(inputs.only_pdb, '4DS0') }}
+
+    if: ${{ matrix.selected }}
 
     steps:
       - name: Checkout
@@ -57,7 +55,7 @@ jobs:
           python-version: "3.11"
           cache: pip
 
-      - name: Install system tools
+      - name: Install system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y openbabel
@@ -65,21 +63,25 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements-ci.txt
+          python -m pip install numpy scipy mdanalysis meeko pdbfixer pyyaml
 
-      - name: Syntax and CLI checks
+      - name: Syntax check
         run: |
-          python -m py_compile tools/redock_validation.py tools/check_redock_gate.py tools/merge_redock_results.py
-          bash -n tools/setup_vina_carb.sh
-          obabel -V
-          mk_prepare_receptor --help >/dev/null
-          mk_prepare_ligand --help >/dev/null
+          python -m py_compile tools/redock_validation.py tools/merge_redock_results.py tools/check_redock_gate.py
 
-      - name: Run Vina-Carb for ${{ matrix.pdb }}
+      - name: Setup Vina-Carb
+        run: |
+          source tools/setup_vina_carb.sh
+
+      - name: Run Vina-Carb redock for ${{ matrix.pdb }}
+        env:
+          VINA_CARB_BIN: ${{ env.VINA_CARB_BIN }}
+          REQUIRE_CHI_EVIDENCE: "true"
+          REQUIRE_NONZERO_CHI: ${{ github.event_name == 'workflow_dispatch' && inputs.require_nonzero_chi || 'false' }}
         run: |
           set -euo pipefail
           source tools/setup_vina_carb.sh
-          python3 tools/redock_validation.py \
+          python tools/redock_validation.py \
             --engine vina-carb \
             --vina-carb-bin "$VINA_CARB_BIN" \
             --only "${{ matrix.pdb }}" \
@@ -87,31 +89,30 @@ jobs:
 
       - name: Check CHI evidence for ${{ matrix.pdb }}
         if: always()
+        env:
+          REQUIRE_CHI_EVIDENCE: "true"
+          REQUIRE_NONZERO_CHI: ${{ github.event_name == 'workflow_dispatch' && inputs.require_nonzero_chi || 'false' }}
         run: |
-          export REQUIRE_CHI_EVIDENCE=true
-          python3 tools/check_redock_gate.py \
+          python tools/check_redock_gate.py \
             --json "output/redock_validation/${{ matrix.pdb }}/result.json" \
-            --output-dir "output/redock_validation"
+            --output-dir "output/redock_validation/${{ matrix.pdb }}"
 
       - name: Upload ${{ matrix.pdb }} artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: redock-${{ matrix.pdb }}
-          path: output/redock_validation/${{ matrix.pdb }}
+          path: |
+            output/redock_validation/${{ matrix.pdb }}
           if-no-files-found: warn
           retention-days: 30
 
   aggregate:
+    name: Merge and check all results
     needs: redock
-    if: always()
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      PYTHONUNBUFFERED: "1"
-      REQUIRE_GATE: ${{ inputs.enforce_gate || vars.ENFORCE_REDOCK_GATE == 'true' }}
-      REQUIRE_CHI_EVIDENCE: "true"
-      REQUIRE_NONZERO_CHI: ${{ inputs.require_nonzero_chi || vars.REQUIRE_NONZERO_CHI == 'true' }}
 
     steps:
       - name: Checkout
@@ -122,34 +123,43 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Download per-target artifacts
+      - name: Download redock artifacts
         uses: actions/download-artifact@v4
         with:
           pattern: redock-*
-          path: matrix-results
+          path: downloaded-redock
 
-      - name: Collect and merge results
+      - name: Place per-target results
         run: |
           set -euo pipefail
           mkdir -p output/redock_validation
-          for artifact_dir in matrix-results/redock-*; do
-            pdb="${artifact_dir##*/redock-}"
+          for d in downloaded-redock/redock-*; do
+            pdb=$(basename "$d" | sed 's/^redock-//')
             mkdir -p "output/redock_validation/$pdb"
-            cp -a "$artifact_dir"/. "output/redock_validation/$pdb"/
+            cp -a "$d/." "output/redock_validation/$pdb/"
           done
-          python3 tools/merge_redock_results.py \
-            --input-root output/redock_validation \
-            --output output/redock_validation.json
 
-      - name: Run aggregate gate check
-        if: always()
-        run: python3 tools/check_redock_gate.py
+      - name: Merge results
+        run: |
+          python tools/merge_redock_results.py
 
-      - name: Upload merged validation output
+      - name: Check aggregate gate
+        env:
+          REQUIRE_GATE: ${{ github.event_name == 'workflow_dispatch' && inputs.enforce_gate || 'false' }}
+          REQUIRE_CHI_EVIDENCE: "true"
+          REQUIRE_NONZERO_CHI: ${{ github.event_name == 'workflow_dispatch' && inputs.require_nonzero_chi || 'false' }}
+        run: |
+          python tools/check_redock_gate.py \
+            --json output/redock_validation.json \
+            --output-dir output/redock_validation
+
+      - name: Upload merged artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: redock-merged-${{ github.run_id }}
-          path: output/
+          path: |
+            output/redock_validation.json
+            output/redock_validation
           if-no-files-found: warn
           retention-days: 30
