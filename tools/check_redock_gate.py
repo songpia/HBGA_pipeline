@@ -346,8 +346,10 @@ def main() -> int:
         "failures": failures,
     }
 
-    summary_json = Path("output/redock_gate_summary.json")
-    summary_md = Path("output/redock_gate_summary.md")
+    # 摘要写到 --output-dir 的父目录（CI 中即 output/，本地传绝对目录时也能写）
+    summary_dir = out_dir.parent if str(out_dir) not in {"", "."} else Path("output")
+    summary_json = summary_dir / "redock_gate_summary.json"
+    summary_md = summary_dir / "redock_gate_summary.md"
     summary_json.parent.mkdir(parents=True, exist_ok=True)
     summary_json.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"

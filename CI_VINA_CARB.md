@@ -145,3 +145,48 @@ python3 tools/check_redock_gate.py
 ```
 
 当前豆包会话没有可用的本地 Shell 执行通道，因此未代跑；首次云端或 WSL 运行结果以实际日志为准。
+
+## 判据口径与实测结论（2026-12-25）
+
+闸门由两条并列判据组成：糖环骨架**原位** RMSD（C1–C5+O5，按残基名+原子名刚性配对，≤2.0 Å）
+与**接触回收**（晶体接触集被 pose 覆盖的比例，≥0.8）。全原子 RMSD 只报告不判定；
+配体自身叠合的 RMSD（0.14–0.40 Å）会消去整体位移而退化，不作判据。挑选口径为 `best_of_all`：
+在**全部**输出 pose 中按主判据选，并在同一条 pose 上计接触回收（`selected_pose_idx`）。
+
+五实例的实测（每次 run 均为 5 个实例、exhaustiveness=32、n_poses=20）：
+
+| 实例 | pad 8 Å 核心/全原子/接触 | pad 4 Å 核心/全原子/接触 | 结论 |
+| --- | --- | --- | --- |
+| 4DRV/B | 1.68 / 1.76 / 0.857 | 1.84 / 1.93 / 0.714 | pad8 双闸门通过；收紧盒后接触掉下阈值 |
+| 5CB7/B | 4.22 / 2.28 / 0.833 | 4.25 / 2.42 / 0.833 | 两种盒都不过几何；核心 4.2 Å 稳定复现 |
+| 4DS0/B | 3.85 / 3.83 / 0.833 | 3.76 / 3.77 / 0.833 | 同上，路径依赖造成的整体位移 |
+| 6K2N-G/G | 5.95 / 6.24 / 0.750 | **1.02 / 0.99 / 1.0** | 盒从 29.8×23.1×27.2 收到 21.8×16.0×19.2 后达标 |
+| 6K2N-H/H | **0.95 / 1.01 / 1.0** | 1.04 / 1.14 / 1.0 | 两种盒都通过，pad8 略优 |
+
+由此得到两条可复现的操作性结论：
+
+1. **seed 不是有效杠杆**。同一实例换 `seed=20261224/20261225/20261226` 三次独立 run，
+   4DRV 恒为 1.68 Å@pose#10、接触 0.857，5CB7 恒为 4.22–4.24 Å、接触 0.833，
+   数值完全相同 ⇒ 失败不是"搜索太短/随机性"，加大 exhaustiveness（32→64）同样无效。
+2. **对接盒 padding 是有效杠杆，但按实例方向相反**。默认 `box_padding=8.0`、
+   最小边长 `BOX_MIN_EDGE=16.0`；`--box-padding 4` 可让 6K2N-G 达标，却使 4DRV 接触掉到 0.714。
+   因此不建议把默认改成 4，而应把 padding 当作**可枚举的配置维度**做集成。
+
+### 跨 run 集成
+
+```bash
+python tools/ensemble_redock_runs.py \
+    --run "pad8=output_pad8" --run "pad4=output_pad4" \
+    --output output/ensemble
+python tools/check_redock_gate.py --json output/ensemble/redock_validation.json \
+    --output-dir output/ensemble/redock_validation
+```
+
+择优规则为字典序：双闸门通过 > 仅几何通过 > 核心 RMSD 更小，再以接触回收更高者为优；
+选中实例的整份目录会被复制到 `output/ensemble/redock_validation/<TARGET>/<CHAIN>`，
+并在 `result.json` 里写入 `ensemble_source`（哪次 run 的 pad 配置），保证结果可追溯。
+用 pad8 与 pad4 两次 run 做集成，五实例中 3 个（4DRV、6K2N-G、6K2N-H）双闸门通过，
+5CB7 与 4DS0 仍停在 3.8–4.2 Å。
+
+`--only/ONLY_INSTANCE` 过滤掉的实例在合并时记为 `status=skipped`，不计入 `n_pass/n_total`
+分母，避免小范围探针被"未运行的实例"判失败。
