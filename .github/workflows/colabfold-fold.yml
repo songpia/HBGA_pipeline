@@ -94,8 +94,13 @@ jobs:
           set -euo pipefail
           python -m pip install --upgrade pip setuptools wheel
           python -m pip install "$COLABFOLD_SPEC"
+          # colabfold 1.5.5 与 jax>=0.4.35 不兼容：新版删掉了 jax.linear_util，
+          # 运行时会以 "AttributeError: module 'jax' has no attribute 'linear_util'" 直接崩。
+          # 因此钉住 jax/jaxlib 与 numpy<2（jax 0.4.23 不支持 numpy 2）。
+          python -m pip install "numpy==1.26.4" "jax==0.4.23" "jaxlib==0.4.23"
+          python -c "import numpy, jax, jax.linear_util; print('numpy', numpy.__version__, '| jax', jax.__version__)"
+          python -c "from colabfold.batch import run; print('colabfold import ok')"
           colabfold_batch --help > /dev/null
-          python -c "import colabfold, sys; print('colabfold', getattr(colabfold, '__version__', 'unknown'), 'py', sys.version.split()[0])"
 
       - name: Verify input fasta
         if: steps.gate.outputs.run == 'true'
