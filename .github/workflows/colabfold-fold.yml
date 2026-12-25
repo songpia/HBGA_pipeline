@@ -1,0 +1,163 @@
+name: ColabFold structure prediction
+
+# 零账号路径：全部计算在 GitHub 托管的 ubuntu runner 上，本地只 push 与下载 artifact。
+# 触发：workflow_dispatch（手动或 tools/run_colabfold_ci.ps1），不设 push 触发以免误烧额度。
+
+on:
+  workflow_dispatch:
+    inputs:
+      strains:
+        description: "逗号分隔的株号，如 23511021；留空=全部三株"
+        required: false
+        default: ""
+        type: string
+      msa_mode:
+        description: "single_sequence（不依赖外部 MSA 服务器）或 mmseqs2_uniref_env"
+        required: false
+        default: "single_sequence"
+        type: string
+      model_type:
+        description: "单体默认 alphafold2_ptm"
+        required: false
+        default: "alphafold2_ptm"
+        type: string
+      num_recycle:
+        description: "recycle 次数；CPU 上 1-2 可压住时长"
+        required: false
+        default: "2"
+        type: string
+      num_models:
+        description: "模型数；1 可压住时长"
+        required: false
+        default: "1"
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  COLABFOLD_SPEC: "colabfold[alphafold]==1.5.5"
+
+jobs:
+  fold:
+    name: fold ${{ matrix.strain }}
+    runs-on: ubuntu-latest
+    # 6 小时是 GitHub 硬上限；这里留 300 分钟，超时即判失败而不是无限占用
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        strain: [208162, 23511021, 32325041800134P249VP4F]
+
+    steps:
+      - name: Decide whether this strain should run
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          STRAINS: ${{ inputs.strains }}
+          STRAIN: ${{ matrix.strain }}
+        run: |
+          set -euo pipefail
+          should_run=true
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$STRAINS" ]; then
+            case ",$STRAINS," in
+              *",$STRAIN,"*) ;;
+              *) should_run=false ;;
+            esac
+          fi
+          echo "run=$should_run" >> "$GITHUB_OUTPUT"
+          echo "STRAIN=$STRAIN selected=$should_run"
+
+      - name: Checkout
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      # 参数（AlphaFold2 权重，约 1-2 GB）只在 runner 上缓存，不落本地磁盘
+      - name: Cache ColabFold params
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/colabfold
+          key: colabfold-params-1.5.5-${{ runner.os }}-v1
+          restore-keys: |
+            colabfold-params-1.5.5-${{ runner.os }}-
+
+      - name: Install ColabFold
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install "$COLABFOLD_SPEC"
+          colabfold_batch --help > /dev/null
+          python -c "import colabfold, sys; print('colabfold', getattr(colabfold, '__version__', 'unknown'), 'py', sys.version.split()[0])"
+
+      - name: Verify input fasta
+        if: steps.gate.outputs.run == 'true'
+        env:
+          STRAIN: ${{ matrix.strain }}
+        run: |
+          set -euo pipefail
+          IN="config/modeling/colabfold/${STRAIN}.fasta"
+          test -s "$IN" || { echo "::error::missing input $IN"; exit 1; }
+          head -1 "$IN"
+          seq=$(grep -v '^>' "$IN" | tr -d '\r\n')
+          echo "length: ${#seq}"
+          echo "start: ${seq:0:20}"
+          for m in VLDGPYQP LDGPYQP GPYQP; do
+            case "$seq" in
+              *"$m"*) echo "motif $m present"; break ;;
+            esac
+          done
+
+      - name: Run ColabFold for ${{ matrix.strain }}
+        if: steps.gate.outputs.run == 'true'
+        env:
+          STRAIN: ${{ matrix.strain }}
+        run: |
+          set -euo pipefail
+          IN="config/modeling/colabfold/${STRAIN}.fasta"
+          OUT="output/colabfold/${STRAIN}"
+          mkdir -p "$OUT"
+          echo "=== start $(date -u +%H:%M:%SZ) ==="
+          colabfold_batch \
+            --num-models "${{ inputs.num_models }}" \
+            --num-recycle "${{ inputs.num_recycle }}" \
+            --num-seeds 1 \
+            --model-type "${{ inputs.model_type }}" \
+            --msa-mode "${{ inputs.msa_mode }}" \
+            --random-seed 0 \
+            "$IN" "$OUT"
+          echo "=== end $(date -u +%H:%M:%SZ) ==="
+          ls -la "$OUT"
+
+      - name: Summarize pLDDT
+        if: always() && steps.gate.outputs.run == 'true'
+        env:
+          STRAIN: ${{ matrix.strain }}
+        run: |
+          set -euo pipefail
+          OUT="output/colabfold/${STRAIN}"
+          python -m py_compile tools/colabfold_summary.py
+          python tools/colabfold_summary.py --out-dir "$OUT" --strain "$STRAIN"
+
+      - name: List produced files for ${{ matrix.strain }}
+        if: always() && steps.gate.outputs.run == 'true'
+        env:
+          STRAIN: ${{ matrix.strain }}
+        run: |
+          ls -R "output/colabfold/${STRAIN}" || true
+
+      - name: Upload ${{ matrix.strain }} artifacts
+        if: always() && steps.gate.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: colabfold-${{ matrix.strain }}
+          path: output/colabfold/${{ matrix.strain }}
+          if-no-files-found: warn
+          retention-days: 30
