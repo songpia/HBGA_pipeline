@@ -30,3 +30,8 @@ tools/vina_carb_src/**/vina_split
 Thumbs.db
 
 scripts/archive/
+
+# local CI driver scratch
+.ci_state/
+.ci_logs/
+.ci_artifacts/
