@@ -79,6 +79,10 @@ def mini_dock(bin_path, receptor, ligand, center, size, log_path):
 def receptor_only(pdb_in, chain, out):
     keep = []
     for line in open(pdb_in, encoding="utf-8", errors="ignore").read().splitlines():
+        if len(line) < 22:
+            if line.startswith(("TER", "END")):
+                keep.append(line)
+            continue
         if line.startswith(("ATOM", "HETATM", "TER", "END")) and line[21] == chain:
             keep.append(line)
     Path(out).write_text("\n".join(keep) + "\nEND\n", encoding="utf-8")
