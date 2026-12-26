@@ -130,7 +130,17 @@ def extract_ligand_pdb(pdb_path, ligand_chain, ligand_resnames, out_path,
     chains = list(chains) if chains else ([ligand_chain] if ligand_chain else [])
     resnames = set(ligand_resnames or [])
     exclude_resnames = set(exclude_resnames or [])
-    lines = open(pdb_path, encoding="utf-8", errors="ignore").read().splitlines()
+    raw_lines = open(pdb_path, encoding="utf-8", errors="ignore").read().splitlines()
+    lines = []
+    for ln in raw_lines:
+        # 自愈：若上游写 PDB 时漏掉换行（整段糖记录挤成一行），按 80 列重新切分
+        if len(ln) > 90 and ln.startswith(("ATOM", "HETATM")):
+            for i in range(0, len(ln), 80):
+                rec = ln[i:i + 80].rstrip()
+                if rec[:6].strip() in ("ATOM", "HETATM", "TER", "END"):
+                    lines.append(rec)
+        else:
+            lines.append(ln)
     het_serials = set()
     het_lines = []
     for ln in lines:
@@ -280,18 +290,59 @@ def prepare_ligand(ligand_pdb, outdir):
 
 
 def prepare_ligand_carb(ligand_pdb, outdir):
-    """Vina-Carb 用配体制备：obabel 直接 PDB→PDBQT（保留标准糖原子名）。
+    """Vina-Carb 配体制备：优先 meeko/RDKit（保留标准糖原子名 + 生成完整扭转树）。
 
-    meeko 的 mk_prepare_ligand 会把糖原子名（C1/O5/O1…）改写为元素符号（C/O/N），
-    导致 Vina-Carb 无法按 canonicals.txt 环模板识别糖环与糖苷键、CHI 打分不触发；
-    故此处绕过 meeko，直接用 obabel 加氢 + 输出 PDBQT（obabel 保留原子名与 ROOT/BRANCH 树）。
+    CHI 打分成立需要两个前提：
+      (a) 糖原子名保留 O5/C1/C2/C3/C4/C5/O1/O3/O4 等标准命名，canonicals.txt 才能匹配糖环模板；
+      (b) ligand.pdbqt 里存在 ROOT/BRANCH 扭转树（TORSDOF>0），糖苷键二面角才可能被采样。
+    obabel 的 PDB→PDBQT 直转只输出 ROOT/ENDROOT（0 active torsions，TORSDOF 0），
+    配体退化成刚体、chi_energy 恒为 0；故此处改为 RDKit 读入 + 补氢 + meeko 写 PDBQT。
+    obabel 路径只作回退，并在返回前统一校验。
     """
-    pdbqt = Path(outdir) / "ligand.pdbqt"
-    p = subprocess.run(["obabel", "-ipdb", str(ligand_pdb), "-h",
-                        "--partialcharge", "gasteiger", "-opdbqt", "-O", str(pdbqt)],
-                       capture_output=True, text=True, errors="ignore")
-    if p.returncode != 0 or not pdbqt.exists():
-        raise RuntimeError(f"obabel 配体 PDB→PDBQT 失败: {p.stderr[-300:]}")
+    outdir = Path(outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
+    pdbqt = outdir / "ligand.pdbqt"
+    log = outdir / "ligand_prep.log"
+    notes = []
+
+    engine = "meeko"
+    try:
+        from rdkit import Chem
+        from meeko import MoleculePreparation, PDBQTWriterLegacy
+        mol = Chem.MolFromPDBFile(str(ligand_pdb), removeHs=False, sanitize=False)
+        if mol is None:
+            raise RuntimeError("RDKit 读入 PDB 失败")
+        try:
+            Chem.SanitizeMol(mol)
+        except Exception as exc:  # 糖环常见芳香/价态误判，保留原始拓扑即可
+            notes.append("sanitize skipped: %s" % exc)
+        mol = Chem.AddHs(mol, addCoords=True)
+        setup = MoleculePreparation(charge_model="gasteiger").prepare(mol)[0]
+        raw = PDBQTWriterLegacy.write_string(setup)
+        body = raw[0] if isinstance(raw, (tuple, list)) else raw
+        if not body.endswith("\n"):
+            body += "\n"
+        pdbqt.write_text(body, encoding="utf-8")
+    except Exception as exc:
+        notes.append("meeko failed: %s" % exc)
+        engine = "obabel"
+        p = subprocess.run(["obabel", "-ipdb", str(ligand_pdb), "-h",
+                            "--partialcharge", "gasteiger", "-opdbqt", "-O", str(pdbqt)],
+                           capture_output=True, text=True, errors="ignore")
+        if p.returncode != 0 or not pdbqt.exists():
+            raise RuntimeError(f"配体制备失败（meeko 与 obabel 均不可用）: {p.stderr[-300:]}")
+
+    text = pdbqt.read_text(encoding="utf-8", errors="ignore")
+    n_tors = sum(1 for ln in text.splitlines() if ln.startswith("BRANCH"))
+    names = set(ln[12:16].strip() for ln in text.splitlines()
+                if ln.startswith(("ATOM", "HETATM")))
+    sugar_ok = {"O5", "C1"}.issubset(names)
+    log.write_text("engine=%s\ntorsions=%d\nsugar_names_ok=%s\n%s\n"
+                   % (engine, n_tors, sugar_ok, "\n".join(notes)), encoding="utf-8")
+    if n_tors == 0 or not sugar_ok:
+        raise RuntimeError(
+            "Vina-Carb 配体不可用：torsions=%d，糖原子名齐全=%s；"
+            "CHI 需要扭转树与标准糖原子名（见 %s）" % (n_tors, sugar_ok, log))
     return pdbqt
 
 
