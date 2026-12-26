@@ -12,9 +12,9 @@ on:
         default: ""
         type: string
       msa_mode:
-        description: "默认 mmseqs2_uniref_env（走 api.colabfold.com，pLDDT 才可能≥70）；无网络时退回 single_sequence"
+        description: "self_msa=自建 MSA（UniProt+FAMSA，不依赖任何 MSA 服务器，推荐）；mmseqs2_uniref_env=走 api.colabfold.com；single_sequence=无 MSA 退化"
         required: false
-        default: "mmseqs2_uniref_env"
+        default: "self_msa"
         type: string
       model_type:
         description: "单体默认 alphafold2_ptm"
@@ -120,8 +120,27 @@ jobs:
             esac
           done
 
+      # 自建 MSA：UniProt 取 VP4 同源 → 按保守基序裁成 VP8* → FAMSA 比对成 a3m。
+      # 这条路不碰 api.colabfold.com，因此不会出现 “Timeout while submitting to MSA server”。
+      - name: Build self MSA (UniProt + FAMSA)
+        if: steps.gate.outputs.run == 'true' && inputs.msa_mode == 'self_msa'
+        env:
+          STRAIN: ${{ matrix.strain }}
+        run: |
+          set -euo pipefail
+          python -m pip install pyfamsa
+          python -m py_compile tools/build_msa.py
+          MSA_DIR="output/msa/${STRAIN}"
+          mkdir -p "$MSA_DIR"
+          python tools/build_msa.py \
+            "config/modeling/colabfold/${STRAIN}.fasta" \
+            "$MSA_DIR/${STRAIN}.a3m" \
+            "$MSA_DIR/msa_stats.json"
+          cat "$MSA_DIR/msa_stats.json"
+          ls -la "$MSA_DIR"
+
       - name: Preflight MSA server
-        if: steps.gate.outputs.run == 'true' && inputs.msa_mode != 'single_sequence'
+        if: steps.gate.outputs.run == 'true' && inputs.msa_mode == 'mmseqs2_uniref_env'
         run: |
           set -euo pipefail
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 https://api.colabfold.com/ || true)
@@ -134,20 +153,35 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         env:
           STRAIN: ${{ matrix.strain }}
+          MSA_MODE: ${{ inputs.msa_mode }}
         run: |
           set -euo pipefail
-          IN="config/modeling/colabfold/${STRAIN}.fasta"
           OUT="output/colabfold/${STRAIN}"
           mkdir -p "$OUT"
           echo "=== start $(date -u +%H:%M:%SZ) ==="
-          colabfold_batch \
-            --num-models "${{ inputs.num_models }}" \
-            --num-recycle "${{ inputs.num_recycle }}" \
-            --num-seeds 1 \
-            --model-type "${{ inputs.model_type }}" \
-            --msa-mode "${{ inputs.msa_mode }}" \
-            --random-seed 0 \
-            "$IN" "$OUT"
+          if [ "$MSA_MODE" = "self_msa" ]; then
+            # 自建 a3m 直接作为输入：此时 colabfold_batch 不再计算/请求 MSA
+            IN="output/msa/${STRAIN}/${STRAIN}.a3m"
+            test -s "$IN" || { echo "::error::missing self MSA $IN"; exit 1; }
+            colabfold_batch \
+              --num-models "${{ inputs.num_models }}" \
+              --num-recycle "${{ inputs.num_recycle }}" \
+              --num-seeds 1 \
+              --model-type "${{ inputs.model_type }}" \
+              --random-seed 0 \
+              "$IN" "$OUT"
+          else
+            IN="config/modeling/colabfold/${STRAIN}.fasta"
+            test -s "$IN" || { echo "::error::missing input $IN"; exit 1; }
+            colabfold_batch \
+              --num-models "${{ inputs.num_models }}" \
+              --num-recycle "${{ inputs.num_recycle }}" \
+              --num-seeds 1 \
+              --model-type "${{ inputs.model_type }}" \
+              --msa-mode "$MSA_MODE" \
+              --random-seed 0 \
+              "$IN" "$OUT"
+          fi
           echo "=== end $(date -u +%H:%M:%SZ) ==="
           ls -la "$OUT"
 
@@ -182,6 +216,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: colabfold-${{ matrix.strain }}
-          path: output/colabfold/${{ matrix.strain }}
+          path: |
+            output/colabfold/${{ matrix.strain }}
+            output/msa/${{ matrix.strain }}
           if-no-files-found: warn
           retention-days: 30
