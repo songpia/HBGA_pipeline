@@ -39,3 +39,10 @@ scripts/archive/
 # 分析报告成品文档不进版本库（内容含未发表结论，只在本地/交付目录保留）
 analysis/*.docx
 analysis/*.pdf
+
+# 场毒核苷酸序列与重抽产物一律不进版本库（仓库为 public，数据只在本地/交付目录）
+input/nt/*.fasta
+input/nt/*.fa
+nt_input/
+analysis_nt/
+

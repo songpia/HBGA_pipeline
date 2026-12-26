@@ -103,7 +103,7 @@ for _c, _a in _CODON_TABLE.items():
 MOTIF = "GPYQP"
 GATES = {
     "min_identity": 0.85,
-    "min_domain_len": 150,
+    "min_domain_len": 140,   # Sanger 单读段只能覆盖 ~210 aa，C 端允许短尾截断（记录 c_terminal_missing）
     "max_domain_len": 180,
     "max_motif_shift": 2,
 }
@@ -240,41 +240,46 @@ def analyse_strain(
     ref_start: int,
     ref_end: int,
     old_protein: Optional[str],
+    strand: str = "+",
 ) -> Dict[str, object]:
     ref_motif_idx = ref_domain.find(MOTIF) + 1 if MOTIF in ref_domain else 0
+    if not ref_motif_idx:
+        raise ValueError("参考域里找不到基序 GPYQP，无法锚定域边界")
+    n_ref = len(ref_domain)
     frames: List[Dict[str, object]] = []
 
     for frame in (0, 1, 2):
         orf = translate(nt, frame)
-        if MOTIF not in orf:
+        midx = orf.find(MOTIF) + 1
+        if not midx:
             frames.append({"frame": frame, "motif_index": 0, "identity": 0.0,
                            "internal_stops": orf.count("*"), "orf_len": len(orf)})
             continue
-        cols = needleman_wunsch(orf, ref_domain)
-        pairs = [(i, j) for i, j in cols if i and j]
-        if not pairs:
-            frames.append({"frame": frame, "motif_index": 0, "identity": 0.0,
-                           "internal_stops": orf.count("*"), "orf_len": len(orf)})
+        # 基序锚定：域起点 = 场毒基序位点 − (参考域基序位点 − 1)
+        start = midx - (ref_motif_idx - 1)
+        if start < 1:
+            frames.append({"frame": frame, "motif_index": midx, "identity": 0.0,
+                           "internal_stops": 0, "orf_len": len(orf),
+                           "note": "基序离读段 5' 太近，域 5' 端被截断"})
             continue
-        same = sum(1 for i, j in pairs if orf[i - 1] == ref_domain[j - 1])
-        d_start = min(i for i, _ in pairs)
-        d_end = max(i for i, _ in pairs)
-        span = orf[d_start - 1:d_end]
+        end = min(start + n_ref - 1, len(orf))
+        span = orf[start - 1:end]
+        same = sum(1 for i, ch in enumerate(span) if ch == ref_domain[i])
         frames.append({
             "frame": frame,
-            "motif_index": orf.find(MOTIF) + 1,
-            "identity": same / len(pairs),
+            "motif_index": midx,
+            "identity": same / max(1, len(span)),
             "internal_stops": span.count("*"),
             "orf_len": len(orf),
-            "domain_start_orf": d_start,
-            "domain_end_orf": d_end,
+            "domain_start_orf": start,
+            "domain_end_orf": end,
             "span_len": len(span),
         })
 
-    usable = [f for f in frames if f["motif_index"]]
+    usable = [f for f in frames if f.get("domain_start_orf")]
     if not usable:
-        return {"strain": strain, "passed": False,
-                "reason": "三个读框都找不到保守基序 GPYQP；核苷酸可能来自反向链、含大量 N，或不是 VP4 区段",
+        return {"strain": strain, "strand": strand, "passed": False,
+                "reason": "三个读框都找不到保守基序 GPYQP，或基序太靠近读段 5' 端；核苷酸可能来自反向链、含大量 N，或不是 VP4 区段",
                 "frames": frames}
 
     best = max(usable, key=lambda f: (round(float(f["identity"]), 3),
@@ -293,18 +298,32 @@ def analyse_strain(
     nt_slice = nt[frame + 3 * (start - 1): frame + 3 * end]
     retranslated = translate(nt_slice, 0)
 
-    ident, mism = identity_and_mismatches(domain, ref_domain)
+    # 基序锚定后域与参考域等长对齐，直接逐位比较（不再用带 gap 的全局比对，避免被上游杂序列拉偏）
+    n_cmp = min(len(domain), len(ref_domain))
+    mism: List[Dict[str, object]] = []
+    same = 0
+    for i in range(n_cmp):
+        if domain[i] == ref_domain[i]:
+            same += 1
+        else:
+            mism.append({"field_idx": start + i, "ref_idx": ref_start + i,
+                         "field_aa": domain[i], "ref_aa": ref_domain[i]})
+    ident = same / n_cmp if n_cmp else 0.0
+
     domain_motif_idx = domain.find(MOTIF) + 1 if MOTIF in domain else 0
     motif_shift = abs(domain_motif_idx - ref_motif_idx) if domain_motif_idx else 999
 
-    # 逐残基 field -> VP4 等价编号
-    cols = needleman_wunsch(domain, ref_domain)
+    # 逐残基 field -> VP4 等价编号（锚定即一一对应；超出参考域长度的尾部记 None）
     mapping = []
-    for i, j in cols:
-        if i and j:
-            mapping.append([start + i - 1, ref_start + j - 1, domain[i - 1], ref_domain[j - 1]])
-        elif i:
-            mapping.append([start + i - 1, None, domain[i - 1], "-"])
+    for i in range(len(domain)):
+        ref_num = ref_start + i if i < len(ref_domain) else None
+        mapping.append([start + i, ref_num, domain[i],
+                        ref_domain[i] if i < len(ref_domain) else "-"])
+
+    covered = [m[1] for m in mapping if m[1] is not None]
+    cov_start = min(covered) if covered else None
+    cov_end = max(covered) if covered else None
+    c_terminal_missing = (ref_end - cov_end) if cov_end else None
 
     old_info = {}
     if old_protein:
@@ -327,6 +346,7 @@ def analyse_strain(
 
     return {
         "strain": strain,
+        "strand": strand,
         "passed": passed,
         "frame": frame,
         "nt_len": len(nt),
@@ -348,11 +368,102 @@ def analyse_strain(
         "domain_protein": domain,
         "domain_nt": nt_slice,
         "vp4_numbering": {"start": ref_start, "end": ref_end, "basis": "与晶体参考域对齐定界"},
+        "vp4_covered": {"start": cov_start, "end": cov_end,
+                        "c_terminal_missing": c_terminal_missing,
+                        "partial": bool(c_terminal_missing and c_terminal_missing > 0)},
         "mapping": mapping,
         "old_protein": old_info,
         "frames": frames,
         "gates": gate_results,
     }
+
+
+# ---------------- 按序列自动选型别模板 ----------------
+
+def load_ref_domains(ref_dir: str, n: int = 160) -> Dict[str, Dict[str, object]]:
+    """读 config/ref/ref_fasta/VP8_ref_*.fasta：取 206 aa 全长，以基序锚定切 160 aa 域。
+
+    返回 {文件名: {genotype, offset, domain, domain_vp4_start, full}}。
+    """
+    out: Dict[str, Dict[str, object]] = {}
+    if not os.path.isdir(ref_dir):
+        return out
+    for fn in sorted(os.listdir(ref_dir)):
+        if not fn.lower().endswith(".fasta"):
+            continue
+        for header, full in read_fasta(os.path.join(ref_dir, fn)).items():
+            geno, offset = "P?", 0
+            for tok in header.split():
+                if tok.startswith("genotype="):
+                    geno = tok.split("=", 1)[1]
+                elif tok.startswith("offset="):
+                    try:
+                        offset = int(tok.split("=", 1)[1])
+                    except ValueError:
+                        offset = 0
+            idx = full.find(MOTIF)
+            if idx < 2:
+                continue
+            d = full[idx - 2: idx - 2 + n]
+            if len(d) < n - 20:
+                continue
+            out[fn] = {"genotype": geno, "offset": offset, "domain": d,
+                       "domain_vp4_start": 65,
+                       "anchor_note": "LDGPYQP 的 L 记 VP4 65（由标准 VP4 N 端逐位核定，与 5CB7 chain A 65 一致；fasta 头里的 offset 字段不参与编号）",
+                       "full": full}
+    return out
+
+
+def gapped_identity(a: str, b: str) -> Tuple[float, int]:
+    cols = needleman_wunsch(a, b)
+    pairs = [(i, j) for i, j in cols if i and j]
+    if not pairs:
+        return 0.0, 0
+    return sum(1 for i, j in pairs if a[i - 1] == b[j - 1]) / len(pairs), len(pairs)
+
+
+def choose_ref(field_domain: str, refs: Dict[str, Dict[str, object]]) -> Tuple[str, float, Dict[str, float]]:
+    scores: Dict[str, float] = {}
+    best_fn, best_id = "", -1.0
+    for fn, meta in refs.items():
+        ident, _ = gapped_identity(field_domain, str(meta["domain"]))
+        scores[fn] = round(ident, 4)
+        if ident > best_id:
+            best_fn, best_id = fn, ident
+    return best_fn, best_id, scores
+
+
+# ---------------- 双链尝试 ----------------
+
+def revcomp(seq: str) -> str:
+    return seq.translate(str.maketrans("ACGTN", "TGCAN"))[::-1]
+
+
+def analyse_best(
+    strain: str,
+    nt: str,
+    ref_domain: str,
+    ref_start: int,
+    ref_end: int,
+    old_protein: Optional[str],
+) -> Dict[str, object]:
+    """Sanger 读段方向不确定：正、反两条链都试，取通过闸门优先、同源率更高的那条。"""
+    fwd = analyse_strain(strain, nt, ref_domain, ref_start, ref_end, old_protein, strand="+")
+    rev = analyse_strain(strain, revcomp(nt), ref_domain, ref_start, ref_end, old_protein, strand="-")
+
+    def key(r: Dict[str, object]):
+        return (1 if r.get("passed") else 0, round(float(r.get("identity_to_ref") or 0.0), 4))
+
+    best = fwd if key(fwd) >= key(rev) else rev
+    best["strand_check"] = {
+        "plus": {"passed": fwd.get("passed"), "frame": fwd.get("frame"),
+                 "domain_len": fwd.get("domain_len"), "identity": fwd.get("identity_to_ref")},
+        "minus": {"passed": rev.get("passed"), "frame": rev.get("frame"),
+                  "domain_len": rev.get("domain_len"), "identity": rev.get("identity_to_ref")},
+        "chosen": best.get("strand"),
+        "note": "strand 为 - 时 domain_nt 起止坐标是反补链上的坐标，1-based",
+    }
+    return best
 
 
 # ---------------- 自检 ----------------
@@ -395,6 +506,9 @@ def main() -> int:
     ap.add_argument("--ref-chain", default="A")
     ap.add_argument("--ref-start", type=int, default=65)
     ap.add_argument("--ref-end", type=int, default=224)
+    ap.add_argument("--ref-fasta-dir", default="config/ref/ref_fasta",
+                    help="按序列自动选型别模板的参考目录（VP8_ref_*.fasta）")
+    ap.add_argument("--no-auto-ref", action="store_true", help="关掉自动选模板，强制用 --ref-pdb/--ref-start/--ref-end")
     ap.add_argument("--out", default="analysis/vp8_reframe.json")
     ap.add_argument("--md", default="analysis/vp8_reframe.md")
     ap.add_argument("--fasta-out", default="output/reframe")
@@ -422,6 +536,10 @@ def main() -> int:
         return 2
 
     old_recs = read_fasta(args.protein) if os.path.exists(args.protein) else {}
+    refs = {} if args.no_auto_ref else load_ref_domains(args.ref_fasta_dir)
+    if refs:
+        print("[ref] 自动模板库：%s" % ", ".join("%s(%s)" % (k.replace("VP8_ref_", "").replace(".fasta", ""), v["genotype"])
+                                                 for k, v in refs.items()))
 
     payload: Dict[str, object] = {
         "schema": "hbga.vp8_reframe/v1",
@@ -447,7 +565,22 @@ def main() -> int:
                 if h.split()[0].split("|")[0] == strain:
                     old_protein = s
                     break
-            rec = analyse_strain(strain, nt, ref_domain, args.ref_start, args.ref_end, old_protein)
+            rec = analyse_best(strain, nt, ref_domain, args.ref_start, args.ref_end, old_protein)
+
+            # 第二遍：按这一遍抽出的域自动挑最相似的型别模板，再用该模板重锚定与重编号
+            if refs and rec.get("domain_protein"):
+                best_fn, best_id, scores = choose_ref(str(rec["domain_protein"]), refs)
+                meta = refs[best_fn]
+                d2 = str(meta["domain"])
+                start2 = int(meta["domain_vp4_start"])
+                rec = analyse_best(strain, nt, d2, start2, start2 + len(d2) - 1, old_protein)
+                rec["ref_selection"] = {
+                    "chosen": best_fn,
+                    "genotype": meta["genotype"],
+                    "identity_to_chosen": round(best_id, 4),
+                    "candidates": scores,
+                    "note": "模板按序列同源率自动选择；同源率闸门只对选中模板生效",
+                }
             payload["strain"][strain] = rec
             if not rec.get("passed"):
                 failures += 1
