@@ -1,4 +1,4 @@
-﻿name: Vina-Carb redock validation
+name: Vina-Carb redock validation
 
 on:
   # 只在手动/本地脚本（tools/run_redock_ci.ps1）触发时运行。
@@ -12,9 +12,9 @@ on:
         default: false
         type: boolean
       require_nonzero_chi:
-        description: "Require nonzero CHI energy evidence"
+        description: "Require nonzero CHI energy evidence (default true: zero-CHI results must not enter conclusion tables)"
         required: false
-        default: false
+        default: true
         type: boolean
       only_pdb:
         description: "Run only one instance, e.g. 6K2N-G / 5CB7; leave empty for all"

@@ -27,6 +27,17 @@ import redock_validation as rv
 SUGAR = ("C1", "C2", "C3", "C4", "C5", "O5", "C6", "O6", "O1", "O3", "O4")
 
 
+def _jsonable(obj):
+    """numpy 标量（float32/int64 等）转成 Python 原生类型，避免 json 序列化报错。"""
+    for attr in ("item", "tolist"):
+        if hasattr(obj, attr):
+            try:
+                return getattr(obj, attr)()
+            except Exception:
+                pass
+    return str(obj)
+
+
 def pdb_record_stats(pdb):
     lines = open(pdb, encoding="utf-8", errors="ignore").read().splitlines()
     over = [len(ln) for ln in lines if len(ln) > 90 and ln.startswith(("ATOM", "HETATM"))]
@@ -151,9 +162,9 @@ def main():
         verdict = "chi_active"
     probe["verdict"] = verdict
 
-    (outdir / "probe.json").write_text(json.dumps(probe, ensure_ascii=False, indent=2),
-                                       encoding="utf-8")
-    print(json.dumps(probe, ensure_ascii=False, indent=2))
+    body = json.dumps(probe, ensure_ascii=False, indent=2, default=_jsonable)
+    (outdir / "probe.json").write_text(body, encoding="utf-8")
+    print(body)
 
 
 if __name__ == "__main__":

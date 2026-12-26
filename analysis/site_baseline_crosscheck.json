@@ -1,0 +1,292 @@
+{
+  "GII.9": {
+    "pdb": "9EDM",
+    "genotype": "GII.9",
+    "chain": "A",
+    "n_res": 302,
+    "align_rmsd": 2.48,
+    "contacts": {
+      "343": {
+        "model_resnum": 344,
+        "template_aa": "SER",
+        "model_aa": "ALA",
+        "dev_A": 1.01
+      },
+      "344": {
+        "model_resnum": 345,
+        "template_aa": "THR",
+        "model_aa": "THR",
+        "dev_A": 1.13
+      },
+      "345": {
+        "model_resnum": 346,
+        "template_aa": "ARG",
+        "model_aa": "ARG",
+        "dev_A": 1.06
+      },
+      "347": {
+        "model_resnum": 348,
+        "template_aa": "HIS",
+        "model_aa": "HIS",
+        "dev_A": 1.44
+      },
+      "374": {
+        "model_resnum": 374,
+        "template_aa": "ASP",
+        "model_aa": "ASP",
+        "dev_A": 2.38
+      }
+    },
+    "reference_residues": {
+      "346": {
+        "model_resnum": 347,
+        "template_aa": "ALA",
+        "model_aa": "ALA",
+        "dev_A": 1.35
+      },
+      "440": {
+        "model_resnum": 438,
+        "template_aa": "CYS",
+        "model_aa": "ALA",
+        "dev_A": 0.56
+      },
+      "441": {
+        "model_resnum": 439,
+        "template_aa": "SER",
+        "model_aa": "SER",
+        "dev_A": 1.0
+      },
+      "442": {
+        "model_resnum": 440,
+        "template_aa": "GLY",
+        "model_aa": "GLY",
+        "dev_A": 0.95
+      },
+      "443": {
+        "model_resnum": 441,
+        "template_aa": "TYR",
+        "model_aa": "HIS",
+        "dev_A": 1.08
+      },
+      "444": {
+        "model_resnum": 442,
+        "template_aa": "PRO",
+        "model_aa": "THR",
+        "dev_A": 2.57
+      }
+    }
+  },
+  "GII.23": {
+    "pdb": "9EDN",
+    "genotype": "GII.23",
+    "chain": "A",
+    "n_res": 310,
+    "align_rmsd": 2.9,
+    "contacts": {
+      "343": {
+        "model_resnum": 353,
+        "template_aa": "SER",
+        "model_aa": "ALA",
+        "dev_A": 1.69
+      },
+      "344": {
+        "model_resnum": 354,
+        "template_aa": "THR",
+        "model_aa": "ASN",
+        "dev_A": 1.48
+      },
+      "345": {
+        "model_resnum": 355,
+        "template_aa": "ARG",
+        "model_aa": "ARG",
+        "dev_A": 1.35
+      },
+      "347": {
+        "model_resnum": 357,
+        "template_aa": "HIS",
+        "model_aa": "HIS",
+        "dev_A": 1.53
+      },
+      "374": {
+        "model_resnum": 383,
+        "template_aa": "ASP",
+        "model_aa": "ASP",
+        "dev_A": 3.33
+      }
+    },
+    "reference_residues": {
+      "342": {
+        "model_resnum": 352,
+        "template_aa": "GLY",
+        "model_aa": "LYS",
+        "dev_A": 2.28
+      },
+      "346": {
+        "model_resnum": 356,
+        "template_aa": "ALA",
+        "model_aa": "SER",
+        "dev_A": 1.76
+      },
+      "440": {
+        "model_resnum": 444,
+        "template_aa": "CYS",
+        "model_aa": "LYS",
+        "dev_A": 1.91
+      },
+      "441": {
+        "model_resnum": 445,
+        "template_aa": "SER",
+        "model_aa": "GLY",
+        "dev_A": 0.56
+      },
+      "442": {
+        "model_resnum": 446,
+        "template_aa": "GLY",
+        "model_aa": "GLY",
+        "dev_A": 0.91
+      },
+      "443": {
+        "model_resnum": 447,
+        "template_aa": "TYR",
+        "model_aa": "TYR",
+        "dev_A": 1.89
+      },
+      "444": {
+        "model_resnum": 448,
+        "template_aa": "PRO",
+        "model_aa": "GLY",
+        "dev_A": 4.18
+      }
+    }
+  },
+  "GII.27": {
+    "pdb": "9EDO",
+    "genotype": "GII.27",
+    "chain": "A",
+    "n_res": 308,
+    "align_rmsd": 3.95,
+    "contacts": {
+      "343": {
+        "model_resnum": 346,
+        "template_aa": "SER",
+        "model_aa": "SER",
+        "dev_A": 10.84
+      },
+      "344": {
+        "model_resnum": 354,
+        "template_aa": "THR",
+        "model_aa": "ASN",
+        "dev_A": 0.99
+      },
+      "345": {
+        "model_resnum": 355,
+        "template_aa": "ARG",
+        "model_aa": "ARG",
+        "dev_A": 1.01
+      },
+      "347": {
+        "model_resnum": 357,
+        "template_aa": "HIS",
+        "model_aa": "HIS",
+        "dev_A": 1.42
+      },
+      "374": {
+        "model_resnum": 381,
+        "template_aa": "ASP",
+        "model_aa": "THR",
+        "dev_A": 7.13
+      }
+    },
+    "reference_residues": {
+      "342": {
+        "model_resnum": 345,
+        "template_aa": "GLY",
+        "model_aa": "SER",
+        "dev_A": 6.5
+      },
+      "346": {
+        "model_resnum": 356,
+        "template_aa": "ALA",
+        "model_aa": "SER",
+        "dev_A": 1.48
+      },
+      "440": {
+        "model_resnum": 444,
+        "template_aa": "CYS",
+        "model_aa": "LYS",
+        "dev_A": 1.28
+      },
+      "441": {
+        "model_resnum": 445,
+        "template_aa": "SER",
+        "model_aa": "GLY",
+        "dev_A": 0.7
+      },
+      "442": {
+        "model_resnum": 446,
+        "template_aa": "GLY",
+        "model_aa": "GLY",
+        "dev_A": 0.83
+      },
+      "443": {
+        "model_resnum": 447,
+        "template_aa": "TYR",
+        "model_aa": "TYR",
+        "dev_A": 1.9
+      },
+      "444": {
+        "model_resnum": 448,
+        "template_aa": "PRO",
+        "model_aa": "GLY",
+        "dev_A": 4.25
+      }
+    }
+  },
+  "GVIII": {
+    "pdb": "9EDP",
+    "genotype": "GVIII",
+    "chain": "A",
+    "n_res": 305,
+    "align_rmsd": 7.06,
+    "contacts": {
+      "374": {
+        "model_resnum": 375,
+        "template_aa": "ASP",
+        "model_aa": "ALA",
+        "dev_A": 24.9
+      }
+    },
+    "reference_residues": {
+      "440": {
+        "model_resnum": 455,
+        "template_aa": "CYS",
+        "model_aa": "ASN",
+        "dev_A": 10.58
+      },
+      "441": {
+        "model_resnum": 456,
+        "template_aa": "SER",
+        "model_aa": "GLY",
+        "dev_A": 5.58
+      },
+      "442": {
+        "model_resnum": 457,
+        "template_aa": "GLY",
+        "model_aa": "GLU",
+        "dev_A": 4.34
+      },
+      "443": {
+        "model_resnum": 458,
+        "template_aa": "TYR",
+        "model_aa": "ARG",
+        "dev_A": 3.5
+      },
+      "444": {
+        "model_resnum": 459,
+        "template_aa": "PRO",
+        "model_aa": "ARG",
+        "dev_A": 4.39
+      }
+    }
+  }
+}
