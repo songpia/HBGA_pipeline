@@ -297,6 +297,14 @@ def run(config_path, input_csv=None, input_fasta=None, glycan_list=None, dry_run
             sample["genotype_findings"] = gt_findings
             continue  # 型别不过，下游建模/对接/结论一律不产出
 
+        # ①-B 盲测定型回填：闸门给出 assign（仅当无标签且证据达标）时采用该型别
+        _assign = next((f.get("assign") for f in gt_findings if f.get("assign")), None)
+        if _assign and _assign != sample.get("genotype"):
+            print(f"[型别闸门] {sid} 自动定型: {sample.get('genotype')!r} -> {_assign}")
+            _log_line(info_log, "INFO", f"{sid}||GENOTYPE_AUTO_ASSIGNED||{_assign}")
+            sample["genotype"] = _assign
+            sample["genotype_autofilled"] = True
+
         # 基因型 → 权威基线解析（位点/参考残基/模板/禁糖/domain_start）
         core_key = _core_key(sample["protein_type"])
         gbinfo = _resolve_genotype_info(sample, baseline)

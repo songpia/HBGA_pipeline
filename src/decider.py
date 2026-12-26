@@ -26,6 +26,12 @@ def decide(sample, model_result, pocket_result, filter_rule, p_type_support=None
         return {"run_glycan_docking": False, "reason": REJECT_VP5,
                 "evidence": EVIDENCE_LEVELS["NA"], "checks": checks}
 
+    # 1b) VP1 基因型闸门：未登记基线时不套用他型核心残基
+    if pt == "VP1" and not genotype_info:
+        return {"run_glycan_docking": False,
+                "reason": "VP1 基因型未登记基线（或未定型）：不套用 GII.4 核心残基，拦截 HBGA 对接",
+                "evidence": EVIDENCE_LEVELS["NA"], "checks": checks}
+
     # 2) P 型感知（仅轮状 VP4/VP8* 适用；诺如 VP1 无 P 型）
     #    有基因型基线 → 位点/模板已按本型校准，放行；否则拦截，
     #    避免用错误位点/模板做误导性对接分析。

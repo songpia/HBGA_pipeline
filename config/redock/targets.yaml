@@ -117,6 +117,45 @@ targets:
       numbering_offset: 0
     note: P[14] A 型四糖
 
+  # ---- 盲测预测受体：无实验结构样本的柔性复核（predict 模式，无 RMSD/接触回收判据）----
+  - id: BLIND01_CORE2
+    pdb: VP8_pred_BLIND01_core2.pdb
+    mode: predict
+    ligand_selection:
+      chains: [G]
+      resnames: [A2G, GAL, NAG]
+      resseq_ranges:
+        - [1, 3]
+      exclude_resnames: [HOH, GOL]
+    receptor:
+      chain_rule: explicit
+      chain: A
+      contact_cutoff: 4.5
+    docking:
+      seeds: [20261224, 20261225]
+    note: >-
+      BLIND01（G1P[8]）ColabFold 预测受体 + 由 6K2N 迁移的 core-2 三糖（模板一致率 93.1%、Cα RMSD 0.55 Å）。
+      predict 模式：不计算 RMSD/接触回收，只核 CHI 证据、多 seed 收敛与口袋位置。
+
+  - id: BLIND05_CORE2
+    pdb: VP8_pred_BLIND05_core2.pdb
+    mode: predict
+    ligand_selection:
+      chains: [G]
+      resnames: [A2G, GAL, NAG]
+      resseq_ranges:
+        - [1, 3]
+      exclude_resnames: [HOH, GOL]
+    receptor:
+      chain_rule: explicit
+      chain: A
+      contact_cutoff: 4.5
+    docking:
+      seeds: [20261224, 20261225]
+    note: >-
+      BLIND05（G2P[4]）ColabFold 预测受体 + 由 6K2N 迁移的 core-2 三糖（模板一致率 82.5%、Cα RMSD 0.58 Å）。
+      因 P[4] 核心残基未按本型校准，本目标只作几何/位姿复核，不产出亲和力结论。
+
   # 新序列预测模式示例：
   # - id: NEW_SEQUENCE
   #   pdb: VP8_ref_NEW.pdb
