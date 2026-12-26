@@ -100,7 +100,8 @@ _AA_TO_CODON = {}
 for _c, _a in _CODON_TABLE.items():
     _AA_TO_CODON.setdefault(_a, _c)
 
-MOTIF = "GPYQP"
+MOTIF = "GPYQ"   # 保守核心基序：P[8]/P[9]/P[14]/P[7] 为 GPYQP，P[6]/P[4] 为 GPYQS，第 5 位不保守
+MOTIF_EXT = ("GPYQP", "GPYQS")
 GATES = {
     "min_identity": 0.85,
     "min_domain_len": 140,   # Sanger 单读段只能覆盖 ~210 aa，C 端允许短尾截断（记录 c_terminal_missing）
@@ -250,31 +251,42 @@ def analyse_strain(
 
     for frame in (0, 1, 2):
         orf = translate(nt, frame)
-        midx = orf.find(MOTIF) + 1
-        if not midx:
+        occs = []
+        pos = orf.find(MOTIF)
+        while pos != -1:
+            occs.append(pos + 1)
+            pos = orf.find(MOTIF, pos + 1)
+        if not occs:
             frames.append({"frame": frame, "motif_index": 0, "identity": 0.0,
                            "internal_stops": orf.count("*"), "orf_len": len(orf)})
             continue
-        # 基序锚定：域起点 = 场毒基序位点 − (参考域基序位点 − 1)
-        start = midx - (ref_motif_idx - 1)
-        if start < 1:
-            frames.append({"frame": frame, "motif_index": midx, "identity": 0.0,
+        # 同一读框里可能有多个 GPYQ，逐个按锚定同源率挑最好的那一个
+        best_here: Optional[Dict[str, object]] = None
+        for midx in occs:
+            start = midx - (ref_motif_idx - 1)
+            if start < 1:
+                continue
+            end = min(start + n_ref - 1, len(orf))
+            span = orf[start - 1:end]
+            same = sum(1 for i, ch in enumerate(span) if ch == ref_domain[i])
+            cand = {
+                "frame": frame,
+                "motif_index": midx,
+                "identity": same / max(1, len(span)),
+                "internal_stops": span.count("*"),
+                "orf_len": len(orf),
+                "domain_start_orf": start,
+                "domain_end_orf": end,
+                "span_len": len(span),
+            }
+            if best_here is None or float(cand["identity"]) > float(best_here["identity"]):
+                best_here = cand
+        if best_here is None:
+            frames.append({"frame": frame, "motif_index": occs[0], "identity": 0.0,
                            "internal_stops": 0, "orf_len": len(orf),
                            "note": "基序离读段 5' 太近，域 5' 端被截断"})
             continue
-        end = min(start + n_ref - 1, len(orf))
-        span = orf[start - 1:end]
-        same = sum(1 for i, ch in enumerate(span) if ch == ref_domain[i])
-        frames.append({
-            "frame": frame,
-            "motif_index": midx,
-            "identity": same / max(1, len(span)),
-            "internal_stops": span.count("*"),
-            "orf_len": len(orf),
-            "domain_start_orf": start,
-            "domain_end_orf": end,
-            "span_len": len(span),
-        })
+        frames.append(best_here)
 
     usable = [f for f in frames if f.get("domain_start_orf")]
     if not usable:
