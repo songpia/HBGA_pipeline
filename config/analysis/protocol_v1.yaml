@@ -1,6 +1,6 @@
 protocol:
-  version: 1.3.3
-  frozen: '2026-12-25'
+  version: 1.4.0
+  frozen: '2026-12-26'
   scope: 轮状病毒 VP8*/VP4 与诺如病毒 VP1 的 HBGA（A/B/H/LeY）结构-结合判定
   principle: '三条方法各自独立、互为对照：方法 C 提供"序列-结构-糖结合"的背景约束（型别、位点归属、糖型偏好）， 方法 A 判断"是否复现晶体结合模式"（几何+接触），方法
     B 判断"打分函数是否认可该结合模式"（能量排序）。 C 只能约束"看哪个位点、偏好哪种糖"，不能替代几何判据；A 不含能量信息；B 不含绝对位置信息。 三者交叉核验，且必须遵守结构来源隔离（见
@@ -28,6 +28,22 @@ methods:
     - 216
     rules:
       typing: 分型以 VP8* / VP1 序列与参考库比对为准；型别标签必须与模板绑定表逐条一致，标签错会直接导致模板错
+      identity_borrow_policy: '借用门限三级（v1.3.4，据参考序列实测标定）：① 一致度 ≥0.85 —— 同型别/同基因型，可借几何参照与位点残基集；
+        ② 0.60–0.85 —— 仅区域级（口袋局部）比对，不得借位点编号与残基集；③ <0.60 —— 禁止用于任何位点解释。实测标定基线：轮状同型 0.91–1.00；
+        诺如同基因型 0.94、跨基因型（GII.3 vs GII.4/GII.9）0.53–0.61、跨基因群（GII vs GI）0.37–0.47。'
+      admission_gates: '参数化准入闸门（v1.4，实现见 tools/parse_refs.py + tools/seqident.py，实测 14 条 GenBank 记录
+        + 4 条异常探针）：① nt_ratio(ACGTN 占比) < 0.90 → rejected(non_nucleotide)；② 抽取域长 < 0.80 × 参考域长
+        → rejected(domain_too_short)；③ 对齐覆盖率 < 0.80 → 该参考记 tier=禁用，记录不拒收但不得借用（轮状按查询域被覆盖
+        比例 span_a/len(dom)，诺如按参考被覆盖比例 span_b/len(ref)）；④ 域内含终止密码子 → partial；⑤ 轮状基序相对标准位
+        L@65 偏移为负 → partial(truncated_nterm)，usable_for_typing=false，仅作同源率佐证、不作独立型别依据；
+        ⑥ 专利/人工合成、非目标病原、非目标基因(VP7) → excluded 并写明理由，不得静默跳过。任一 rejected 存在时脚本 exit 1。'
+      identity_single_source: 'identity 单一实现（v1.4）：全部一致度计算统一走 tools/seqident.py，其中 align_linear（BLOSUM62
+        + 线性 gap，历史 parse 算法）与 align_affine（BLOSUM62 + open(-8)/ext(-1)，历史 genotype/matrix 算法）两种命名实现并存，
+        JSON 同时输出 identity_aligned / identity_minlen / coverage / span，禁止脚本内自行实现第四套口径。'
+      admission_policy: '参照库准入（v1.3.4）：专利／人工合成构建体、非核苷酸码记录、域内含重复片段、partial 记录四类一律不入库；
+        partial 记录仅可作同源率佐证，不得用于域边界核定；被排除的记录须在报告准入表中逐条列出理由，不得静默丢弃。'
+      genotype_subtype_rule: '型别必须定到亚型/基因型（v1.3.4）：仅到基因群（如“GII”）不足以选参照。判法为域序列对候选参考做一致度计算取最高者，
+        并要求同一基因型内两条独立参考互证（互比 ≥0.99）；单区（仅 P 域）结论只能写“推定”，双区（ORF1 RdRp + ORF2 VP1）同向方可写成定论。'
       template_binding: 模板必须取该型别自有复合物；借用其他型别模板（如 P[9]、P[14] 借 P[8] 6K2O）时必须在正文标注并在局限中声明
       modeling_quality: MolProbity ≤ 2.0 记为 A 级；2.0–2.5 记 B 级；> 2.5 不得进入糖结合结论
       pocket_residues: 核心残基集取自该位点自有复合物 ≤4 Å 接触集，不跨型别借用
@@ -49,7 +65,7 @@ methods:
       preference_rule: 同株 CONFIDENT 糖型内部打分极差 < 1.0 kcal/mol 时，判为无糖型偏好；不得表述为'偏好某糖'
       engine_exclusivity: 方法 C 的 kcal/mol 仅在与 AutoDock Vina 1.2.7 同引擎的组内可比，禁止与 Vina-Carb
         组数值相减或合并排名
-      template_policy: '模板选择优先级（v1.3.1）：① 型别自有复合物优先（P[9]→5CB7；P[14]→4DRV / 4DS0）；
+      template_policy: '模板选择优先级（v1.3.4）：① 型别自有复合物优先（P[8]→6K2O / 6K2N；P[6]→5VX9；P[4]→5VX5；P[9]→5CB7；P[14]→4DRV / 4DS0）；
         ② 自有结构缺失时，才可借同支系近缘型别；③ 跨支系借用（如借 P[8] 6K2O）必须在正文声明， 且必须用该型别自有晶体做一次方法 A 几何对照；④
         借用的位点定义不得沿用出借方残基集 （P[8] 的 site 2 残基 W81/L167/YGGR169-172/W174/T184/T185/R209/E212/N216
         与 P[9]/P[14] 的 site 1 残基 R101/I144/L146/Y155/S187/Y188/Y189/L190 为不同位点）。
@@ -235,6 +251,35 @@ planned_analyses:
   precondition: src/glycan_dock.py 现以参考型别核心 9 残基质心定盒，当该残基集非真实口袋时配体落点漂移（analysis/field_pocket_contacts.json
     实测三株场毒 A 型 pose 与标签位点距离 9.97–23.99 Å）；须先重抽序列（P14）与对齐编号（P09 已成），再按自有晶体接触集重设盒中心并重跑方法
     C。
+- id: P16
+  item: 诺如局部编号↔全长编号映射（S09290 模型 ↔ GII.3 参考，含 6 aa 重复造成的 +6 偏移）
+  status: pending
+  precondition: 需确认本株 ORF2 全长序列或建模输入序列，方能判定重复是「输入即重复」还是「模板对齐错位」；映射表按
+    output/S09290/02_model/modeller_model.pdb 局部编号 1–306 建立。
+  evidence: analysis_refs/noro_identity_heatmap.png + refs_input/noro_matrix.json：模型 90–101 为 YYWHIQ×2，同型别参考（PZ221918/928）同位置仅一次；
+    故模型 102 之后内部编号相对同型别参考整体 +6，界面残基 GLU114/ASP115/ILE116/LEU120 在同型别坐标系应为 108/109/110/114，重复段之前
+    的 LEU48/MET49/GLY50/GLN53 不受影响。
+- id: P17
+  item: 参照库模板补全（P[4]→5VX5；P[19]/P[11] 待核实 PDB 后补）
+  status: done
+  evidence: tools/add_p04_template.py → config/ref/ref_fasta/VP8_ref_5VX5.fasta（chain A，VP8* 段，头内标注 span
+    与实际覆盖范围）；补库前 P[4] 场毒（LC940185）对 P[8] 参考 0.825 被误判为「最近模板」，补库后可正确命中 P[4]。
+- id: P18
+  item: 基因型独立分支判定双区自动化（ORF1 RdRp + ORF2 VP1 分区一致度 + 分支条件）
+  status: done
+  evidence: tools/genotype_two_region.py：以 GDD 基序锚定 RdRp 区、以 P 域锚定 VP1 区，双区分别对参考集比对并给出「双区同向 / 单区 / 冲突」判定；
+    独立分支条件 = 双区一致度均 ≥0.85 且与最近邻基因型差距 ≥0.10 且参考集内互证 ≥0.99。本株仅 P 域可算，故结论封顶为「推定」。
+- id: P19
+  item: 模型 6 aa 重复删段敏感性检查（删 96–101 后重编号，界面接触集是否变化）
+  status: done
+  evidence: tools/noro_repeat_sensitivity.py → analysis_noro/noro_repeat_sensitivity.json：删除多余 YYWHIQ 并整体重编号后，
+    四型 ≤4 Å 接触残基数与 18 残基最小原子距离指纹的排序均不变（LeY 仍接触最全、仍为唯一 CONFIDENT 型），故判定为「编号级伪影、
+    不改变结论」，无需重建模。
+- id: P20
+  item: GII.3 与 LeY 的分层表述（几何层 / 能量层分开写，不合并为糖型偏好）
+  status: done
+  evidence: 报告 7.1 与 7.5 节：几何层表述「LeY 接触最完整、唯一 CONFIDENT」；能量层表述「四型同条件极差 0.836 kcal/mol < 1.0，判无糖型偏好」；
+    两层并列但不合并，禁止写成「偏好 LeY」。
 report:
   sections:
   - 方法定义与参数锁定（A/B/C）
