@@ -1,33 +1,1149 @@
 {
   "schema": "hbga.colabfold_models/v1",
-  "tool": "ColabFold (alphafold2_ptm)",
+  "tool": "ColabFold 1.5.5（alphafold2_ptm / alphafold2_multimer_v3）",
   "numbering_note": "ColabFold 输出为截短序列 1..N 编号，起点是保守基序 LDGPYQP；并非 VP4 编号。P14 关闭前 vp4_numbering 一律 provisional。",
   "vp4_numbering": "provisional",
   "models": {
-    "23511021_VP8star_P_9__trimmed_from_conserved_motif": {
-      "pdb": "23511021_VP8star_P_9__trimmed_from_conserved_motif_unrelaxed_rank_001_alphafold2_ptm_model_1_seed_000.pdb",
+    "208162": {
+      "pdb": "208162_unrelaxed_rank_001_alphafold2_multimer_v3_model_1_seed_000.pdb",
       "n_residues": 180,
-      "mean_plddt": 37.21,
-      "median_plddt": 38.5,
-      "min_plddt": 20.81,
-      "max_plddt": 55.47,
-      "n_below_70": 180,
-      "n_below_50": 164,
+      "mean_plddt": 91.09,
+      "median_plddt": 97.03,
+      "min_plddt": 30.42,
+      "max_plddt": 98.62,
+      "n_below_70": 18,
+      "n_below_50": 14,
       "low_confidence_windows": [
         {
           "start_resseq": 171,
           "end_resseq": 180,
-          "mean_plddt": 23.67
+          "mean_plddt": 41.69
         },
         {
           "start_resseq": 170,
           "end_resseq": 179,
-          "mean_plddt": 23.93
+          "mean_plddt": 42.88
         },
         {
           "start_resseq": 169,
           "end_resseq": 178,
-          "mean_plddt": 24.71
+          "mean_plddt": 43.24
+        }
+      ],
+      "residues": [
+        {
+          "chain": "A",
+          "resseq": 1,
+          "resname": "ILE",
+          "plddt": 71.0
+        },
+        {
+          "chain": "A",
+          "resseq": 2,
+          "resname": "LEU",
+          "plddt": 83.88
+        },
+        {
+          "chain": "A",
+          "resseq": 3,
+          "resname": "ASP",
+          "plddt": 91.19
+        },
+        {
+          "chain": "A",
+          "resseq": 4,
+          "resname": "GLY",
+          "plddt": 91.75
+        },
+        {
+          "chain": "A",
+          "resseq": 5,
+          "resname": "PRO",
+          "plddt": 92.75
+        },
+        {
+          "chain": "A",
+          "resseq": 6,
+          "resname": "TYR",
+          "plddt": 95.06
+        },
+        {
+          "chain": "A",
+          "resseq": 7,
+          "resname": "GLN",
+          "plddt": 95.0
+        },
+        {
+          "chain": "A",
+          "resseq": 8,
+          "resname": "PRO",
+          "plddt": 93.69
+        },
+        {
+          "chain": "A",
+          "resseq": 9,
+          "resname": "THR",
+          "plddt": 96.88
+        },
+        {
+          "chain": "A",
+          "resseq": 10,
+          "resname": "THR",
+          "plddt": 97.69
+        },
+        {
+          "chain": "A",
+          "resseq": 11,
+          "resname": "PHE",
+          "plddt": 97.0
+        },
+        {
+          "chain": "A",
+          "resseq": 12,
+          "resname": "THR",
+          "plddt": 97.06
+        },
+        {
+          "chain": "A",
+          "resseq": 13,
+          "resname": "PRO",
+          "plddt": 95.81
+        },
+        {
+          "chain": "A",
+          "resseq": 14,
+          "resname": "PRO",
+          "plddt": 95.06
+        },
+        {
+          "chain": "A",
+          "resseq": 15,
+          "resname": "THR",
+          "plddt": 95.88
+        },
+        {
+          "chain": "A",
+          "resseq": 16,
+          "resname": "ASP",
+          "plddt": 96.75
+        },
+        {
+          "chain": "A",
+          "resseq": 17,
+          "resname": "TYR",
+          "plddt": 97.25
+        },
+        {
+          "chain": "A",
+          "resseq": 18,
+          "resname": "TRP",
+          "plddt": 97.88
+        },
+        {
+          "chain": "A",
+          "resseq": 19,
+          "resname": "ILE",
+          "plddt": 97.69
+        },
+        {
+          "chain": "A",
+          "resseq": 20,
+          "resname": "LEU",
+          "plddt": 97.25
+        },
+        {
+          "chain": "A",
+          "resseq": 21,
+          "resname": "ILE",
+          "plddt": 97.31
+        },
+        {
+          "chain": "A",
+          "resseq": 22,
+          "resname": "ASN",
+          "plddt": 95.38
+        },
+        {
+          "chain": "A",
+          "resseq": 23,
+          "resname": "SER",
+          "plddt": 91.25
+        },
+        {
+          "chain": "A",
+          "resseq": 24,
+          "resname": "ASN",
+          "plddt": 82.06
+        },
+        {
+          "chain": "A",
+          "resseq": 25,
+          "resname": "THR",
+          "plddt": 84.38
+        },
+        {
+          "chain": "A",
+          "resseq": 26,
+          "resname": "ASN",
+          "plddt": 88.0
+        },
+        {
+          "chain": "A",
+          "resseq": 27,
+          "resname": "GLY",
+          "plddt": 96.44
+        },
+        {
+          "chain": "A",
+          "resseq": 28,
+          "resname": "VAL",
+          "plddt": 98.12
+        },
+        {
+          "chain": "A",
+          "resseq": 29,
+          "resname": "VAL",
+          "plddt": 98.31
+        },
+        {
+          "chain": "A",
+          "resseq": 30,
+          "resname": "TYR",
+          "plddt": 98.31
+        },
+        {
+          "chain": "A",
+          "resseq": 31,
+          "resname": "GLU",
+          "plddt": 98.44
+        },
+        {
+          "chain": "A",
+          "resseq": 32,
+          "resname": "SER",
+          "plddt": 98.38
+        },
+        {
+          "chain": "A",
+          "resseq": 33,
+          "resname": "THR",
+          "plddt": 98.12
+        },
+        {
+          "chain": "A",
+          "resseq": 34,
+          "resname": "ASN",
+          "plddt": 97.12
+        },
+        {
+          "chain": "A",
+          "resseq": 35,
+          "resname": "ASN",
+          "plddt": 96.5
+        },
+        {
+          "chain": "A",
+          "resseq": 36,
+          "resname": "SER",
+          "plddt": 95.88
+        },
+        {
+          "chain": "A",
+          "resseq": 37,
+          "resname": "ASP",
+          "plddt": 96.38
+        },
+        {
+          "chain": "A",
+          "resseq": 38,
+          "resname": "PHE",
+          "plddt": 96.94
+        },
+        {
+          "chain": "A",
+          "resseq": 39,
+          "resname": "TRP",
+          "plddt": 97.69
+        },
+        {
+          "chain": "A",
+          "resseq": 40,
+          "resname": "THR",
+          "plddt": 98.12
+        },
+        {
+          "chain": "A",
+          "resseq": 41,
+          "resname": "ALA",
+          "plddt": 98.25
+        },
+        {
+          "chain": "A",
+          "resseq": 42,
+          "resname": "VAL",
+          "plddt": 98.5
+        },
+        {
+          "chain": "A",
+          "resseq": 43,
+          "resname": "ILE",
+          "plddt": 98.31
+        },
+        {
+          "chain": "A",
+          "resseq": 44,
+          "resname": "ALA",
+          "plddt": 98.44
+        },
+        {
+          "chain": "A",
+          "resseq": 45,
+          "resname": "VAL",
+          "plddt": 98.25
+        },
+        {
+          "chain": "A",
+          "resseq": 46,
+          "resname": "GLU",
+          "plddt": 98.0
+        },
+        {
+          "chain": "A",
+          "resseq": 47,
+          "resname": "PRO",
+          "plddt": 97.56
+        },
+        {
+          "chain": "A",
+          "resseq": 48,
+          "resname": "HIS",
+          "plddt": 98.12
+        },
+        {
+          "chain": "A",
+          "resseq": 49,
+          "resname": "VAL",
+          "plddt": 98.19
+        },
+        {
+          "chain": "A",
+          "resseq": 50,
+          "resname": "ASN",
+          "plddt": 98.38
+        },
+        {
+          "chain": "A",
+          "resseq": 51,
+          "resname": "PRO",
+          "plddt": 98.0
+        },
+        {
+          "chain": "A",
+          "resseq": 52,
+          "resname": "VAL",
+          "plddt": 98.25
+        },
+        {
+          "chain": "A",
+          "resseq": 53,
+          "resname": "ASP",
+          "plddt": 97.94
+        },
+        {
+          "chain": "A",
+          "resseq": 54,
+          "resname": "ARG",
+          "plddt": 97.81
+        },
+        {
+          "chain": "A",
+          "resseq": 55,
+          "resname": "GLN",
+          "plddt": 97.88
+        },
+        {
+          "chain": "A",
+          "resseq": 56,
+          "resname": "TYR",
+          "plddt": 97.56
+        },
+        {
+          "chain": "A",
+          "resseq": 57,
+          "resname": "ASN",
+          "plddt": 97.69
+        },
+        {
+          "chain": "A",
+          "resseq": 58,
+          "resname": "VAL",
+          "plddt": 97.69
+        },
+        {
+          "chain": "A",
+          "resseq": 59,
+          "resname": "PHE",
+          "plddt": 97.44
+        },
+        {
+          "chain": "A",
+          "resseq": 60,
+          "resname": "GLY",
+          "plddt": 95.62
+        },
+        {
+          "chain": "A",
+          "resseq": 61,
+          "resname": "GLU",
+          "plddt": 96.31
+        },
+        {
+          "chain": "A",
+          "resseq": 62,
+          "resname": "ASN",
+          "plddt": 96.94
+        },
+        {
+          "chain": "A",
+          "resseq": 63,
+          "resname": "LYS",
+          "plddt": 96.94
+        },
+        {
+          "chain": "A",
+          "resseq": 64,
+          "resname": "GLN",
+          "plddt": 97.44
+        },
+        {
+          "chain": "A",
+          "resseq": 65,
+          "resname": "PHE",
+          "plddt": 97.38
+        },
+        {
+          "chain": "A",
+          "resseq": 66,
+          "resname": "ASN",
+          "plddt": 97.5
+        },
+        {
+          "chain": "A",
+          "resseq": 67,
+          "resname": "VAL",
+          "plddt": 98.0
+        },
+        {
+          "chain": "A",
+          "resseq": 68,
+          "resname": "ARG",
+          "plddt": 98.0
+        },
+        {
+          "chain": "A",
+          "resseq": 69,
+          "resname": "ASN",
+          "plddt": 98.5
+        },
+        {
+          "chain": "A",
+          "resseq": 70,
+          "resname": "ASP",
+          "plddt": 97.69
+        },
+        {
+          "chain": "A",
+          "resseq": 71,
+          "resname": "SER",
+          "plddt": 97.44
+        },
+        {
+          "chain": "A",
+          "resseq": 72,
+          "resname": "ASP",
+          "plddt": 98.06
+        },
+        {
+          "chain": "A",
+          "resseq": 73,
+          "resname": "LYS",
+          "plddt": 97.69
+        },
+        {
+          "chain": "A",
+          "resseq": 74,
+          "resname": "TRP",
+          "plddt": 98.12
+        },
+        {
+          "chain": "A",
+          "resseq": 75,
+          "resname": "LYS",
+          "plddt": 98.25
+        },
+        {
+          "chain": "A",
+          "resseq": 76,
+          "resname": "PHE",
+          "plddt": 98.5
+        },
+        {
+          "chain": "A",
+          "resseq": 77,
+          "resname": "LEU",
+          "plddt": 98.5
+        },
+        {
+          "chain": "A",
+          "resseq": 78,
+          "resname": "GLU",
+          "plddt": 98.5
+        },
+        {
+          "chain": "A",
+          "resseq": 79,
+          "resname": "MET",
+          "plddt": 98.38
+        },
+        {
+          "chain": "A",
+          "resseq": 80,
+          "resname": "PHE",
+          "plddt": 98.0
+        },
+        {
+          "chain": "A",
+          "resseq": 81,
+          "resname": "ARG",
+          "plddt": 97.31
+        },
+        {
+          "chain": "A",
+          "resseq": 82,
+          "resname": "GLY",
+          "plddt": 96.25
+        },
+        {
+          "chain": "A",
+          "resseq": 83,
+          "resname": "SER",
+          "plddt": 95.5
+        },
+        {
+          "chain": "A",
+          "resseq": 84,
+          "resname": "SER",
+          "plddt": 92.75
+        },
+        {
+          "chain": "A",
+          "resseq": 85,
+          "resname": "GLN",
+          "plddt": 94.5
+        },
+        {
+          "chain": "A",
+          "resseq": 86,
+          "resname": "ASN",
+          "plddt": 96.0
+        },
+        {
+          "chain": "A",
+          "resseq": 87,
+          "resname": "ASP",
+          "plddt": 96.31
+        },
+        {
+          "chain": "A",
+          "resseq": 88,
+          "resname": "PHE",
+          "plddt": 97.56
+        },
+        {
+          "chain": "A",
+          "resseq": 89,
+          "resname": "TYR",
+          "plddt": 97.56
+        },
+        {
+          "chain": "A",
+          "resseq": 90,
+          "resname": "ASN",
+          "plddt": 98.0
+        },
+        {
+          "chain": "A",
+          "resseq": 91,
+          "resname": "ARG",
+          "plddt": 97.56
+        },
+        {
+          "chain": "A",
+          "resseq": 92,
+          "resname": "ARG",
+          "plddt": 98.0
+        },
+        {
+          "chain": "A",
+          "resseq": 93,
+          "resname": "THR",
+          "plddt": 98.62
+        },
+        {
+          "chain": "A",
+          "resseq": 94,
+          "resname": "LEU",
+          "plddt": 98.56
+        },
+        {
+          "chain": "A",
+          "resseq": 95,
+          "resname": "THR",
+          "plddt": 98.56
+        },
+        {
+          "chain": "A",
+          "resseq": 96,
+          "resname": "SER",
+          "plddt": 97.81
+        },
+        {
+          "chain": "A",
+          "resseq": 97,
+          "resname": "ASP",
+          "plddt": 96.81
+        },
+        {
+          "chain": "A",
+          "resseq": 98,
+          "resname": "THR",
+          "plddt": 96.44
+        },
+        {
+          "chain": "A",
+          "resseq": 99,
+          "resname": "LYS",
+          "plddt": 96.69
+        },
+        {
+          "chain": "A",
+          "resseq": 100,
+          "resname": "LEU",
+          "plddt": 97.44
+        },
+        {
+          "chain": "A",
+          "resseq": 101,
+          "resname": "VAL",
+          "plddt": 98.06
+        },
+        {
+          "chain": "A",
+          "resseq": 102,
+          "resname": "GLY",
+          "plddt": 97.56
+        },
+        {
+          "chain": "A",
+          "resseq": 103,
+          "resname": "ILE",
+          "plddt": 98.31
+        },
+        {
+          "chain": "A",
+          "resseq": 104,
+          "resname": "LEU",
+          "plddt": 97.81
+        },
+        {
+          "chain": "A",
+          "resseq": 105,
+          "resname": "LYS",
+          "plddt": 96.69
+        },
+        {
+          "chain": "A",
+          "resseq": 106,
+          "resname": "TYR",
+          "plddt": 95.06
+        },
+        {
+          "chain": "A",
+          "resseq": 107,
+          "resname": "GLY",
+          "plddt": 93.81
+        },
+        {
+          "chain": "A",
+          "resseq": 108,
+          "resname": "GLY",
+          "plddt": 91.81
+        },
+        {
+          "chain": "A",
+          "resseq": 109,
+          "resname": "ARG",
+          "plddt": 96.81
+        },
+        {
+          "chain": "A",
+          "resseq": 110,
+          "resname": "ILE",
+          "plddt": 97.88
+        },
+        {
+          "chain": "A",
+          "resseq": 111,
+          "resname": "TRP",
+          "plddt": 98.0
+        },
+        {
+          "chain": "A",
+          "resseq": 112,
+          "resname": "THR",
+          "plddt": 98.5
+        },
+        {
+          "chain": "A",
+          "resseq": 113,
+          "resname": "PHE",
+          "plddt": 98.5
+        },
+        {
+          "chain": "A",
+          "resseq": 114,
+          "resname": "HIS",
+          "plddt": 98.5
+        },
+        {
+          "chain": "A",
+          "resseq": 115,
+          "resname": "GLY",
+          "plddt": 98.44
+        },
+        {
+          "chain": "A",
+          "resseq": 116,
+          "resname": "GLU",
+          "plddt": 98.56
+        },
+        {
+          "chain": "A",
+          "resseq": 117,
+          "resname": "THR",
+          "plddt": 98.25
+        },
+        {
+          "chain": "A",
+          "resseq": 118,
+          "resname": "PRO",
+          "plddt": 98.12
+        },
+        {
+          "chain": "A",
+          "resseq": 119,
+          "resname": "ARG",
+          "plddt": 98.25
+        },
+        {
+          "chain": "A",
+          "resseq": 120,
+          "resname": "ALA",
+          "plddt": 98.38
+        },
+        {
+          "chain": "A",
+          "resseq": 121,
+          "resname": "THR",
+          "plddt": 98.0
+        },
+        {
+          "chain": "A",
+          "resseq": 122,
+          "resname": "THR",
+          "plddt": 97.88
+        },
+        {
+          "chain": "A",
+          "resseq": 123,
+          "resname": "ASP",
+          "plddt": 97.75
+        },
+        {
+          "chain": "A",
+          "resseq": 124,
+          "resname": "SER",
+          "plddt": 96.94
+        },
+        {
+          "chain": "A",
+          "resseq": 125,
+          "resname": "SER",
+          "plddt": 96.19
+        },
+        {
+          "chain": "A",
+          "resseq": 126,
+          "resname": "ASN",
+          "plddt": 95.06
+        },
+        {
+          "chain": "A",
+          "resseq": 127,
+          "resname": "THR",
+          "plddt": 94.44
+        },
+        {
+          "chain": "A",
+          "resseq": 128,
+          "resname": "ALA",
+          "plddt": 91.81
+        },
+        {
+          "chain": "A",
+          "resseq": 129,
+          "resname": "ASN",
+          "plddt": 92.56
+        },
+        {
+          "chain": "A",
+          "resseq": 130,
+          "resname": "LEU",
+          "plddt": 94.25
+        },
+        {
+          "chain": "A",
+          "resseq": 131,
+          "resname": "ASN",
+          "plddt": 93.31
+        },
+        {
+          "chain": "A",
+          "resseq": 132,
+          "resname": "ASP",
+          "plddt": 95.62
+        },
+        {
+          "chain": "A",
+          "resseq": 133,
+          "resname": "ILE",
+          "plddt": 97.0
+        },
+        {
+          "chain": "A",
+          "resseq": 134,
+          "resname": "SER",
+          "plddt": 97.94
+        },
+        {
+          "chain": "A",
+          "resseq": 135,
+          "resname": "ILE",
+          "plddt": 98.38
+        },
+        {
+          "chain": "A",
+          "resseq": 136,
+          "resname": "THR",
+          "plddt": 98.25
+        },
+        {
+          "chain": "A",
+          "resseq": 137,
+          "resname": "ILE",
+          "plddt": 97.81
+        },
+        {
+          "chain": "A",
+          "resseq": 138,
+          "resname": "HIS",
+          "plddt": 97.38
+        },
+        {
+          "chain": "A",
+          "resseq": 139,
+          "resname": "SER",
+          "plddt": 95.31
+        },
+        {
+          "chain": "A",
+          "resseq": 140,
+          "resname": "GLU",
+          "plddt": 95.38
+        },
+        {
+          "chain": "A",
+          "resseq": 141,
+          "resname": "PHE",
+          "plddt": 95.94
+        },
+        {
+          "chain": "A",
+          "resseq": 142,
+          "resname": "TYR",
+          "plddt": 95.94
+        },
+        {
+          "chain": "A",
+          "resseq": 143,
+          "resname": "ILE",
+          "plddt": 96.69
+        },
+        {
+          "chain": "A",
+          "resseq": 144,
+          "resname": "ILE",
+          "plddt": 96.06
+        },
+        {
+          "chain": "A",
+          "resseq": 145,
+          "resname": "PRO",
+          "plddt": 96.75
+        },
+        {
+          "chain": "A",
+          "resseq": 146,
+          "resname": "ARG",
+          "plddt": 96.06
+        },
+        {
+          "chain": "A",
+          "resseq": 147,
+          "resname": "SER",
+          "plddt": 94.25
+        },
+        {
+          "chain": "A",
+          "resseq": 148,
+          "resname": "GLN",
+          "plddt": 95.31
+        },
+        {
+          "chain": "A",
+          "resseq": 149,
+          "resname": "GLU",
+          "plddt": 94.75
+        },
+        {
+          "chain": "A",
+          "resseq": 150,
+          "resname": "SER",
+          "plddt": 95.12
+        },
+        {
+          "chain": "A",
+          "resseq": 151,
+          "resname": "LYS",
+          "plddt": 95.5
+        },
+        {
+          "chain": "A",
+          "resseq": 152,
+          "resname": "CYS",
+          "plddt": 95.25
+        },
+        {
+          "chain": "A",
+          "resseq": 153,
+          "resname": "ASN",
+          "plddt": 97.0
+        },
+        {
+          "chain": "A",
+          "resseq": 154,
+          "resname": "GLU",
+          "plddt": 97.12
+        },
+        {
+          "chain": "A",
+          "resseq": 155,
+          "resname": "TYR",
+          "plddt": 96.81
+        },
+        {
+          "chain": "A",
+          "resseq": 156,
+          "resname": "ILE",
+          "plddt": 97.5
+        },
+        {
+          "chain": "A",
+          "resseq": 157,
+          "resname": "ASN",
+          "plddt": 98.12
+        },
+        {
+          "chain": "A",
+          "resseq": 158,
+          "resname": "ASN",
+          "plddt": 97.25
+        },
+        {
+          "chain": "A",
+          "resseq": 159,
+          "resname": "GLY",
+          "plddt": 95.38
+        },
+        {
+          "chain": "A",
+          "resseq": 160,
+          "resname": "LEU",
+          "plddt": 93.75
+        },
+        {
+          "chain": "A",
+          "resseq": 161,
+          "resname": "PRO",
+          "plddt": 87.31
+        },
+        {
+          "chain": "A",
+          "resseq": 162,
+          "resname": "PRO",
+          "plddt": 77.81
+        },
+        {
+          "chain": "A",
+          "resseq": 163,
+          "resname": "ILE",
+          "plddt": 64.19
+        },
+        {
+          "chain": "A",
+          "resseq": 164,
+          "resname": "GLN",
+          "plddt": 56.84
+        },
+        {
+          "chain": "A",
+          "resseq": 165,
+          "resname": "ASN",
+          "plddt": 45.41
+        },
+        {
+          "chain": "A",
+          "resseq": 166,
+          "resname": "THR",
+          "plddt": 51.66
+        },
+        {
+          "chain": "A",
+          "resseq": 167,
+          "resname": "ARG",
+          "plddt": 47.22
+        },
+        {
+          "chain": "A",
+          "resseq": 168,
+          "resname": "ASN",
+          "plddt": 41.81
+        },
+        {
+          "chain": "A",
+          "resseq": 169,
+          "resname": "VAL",
+          "plddt": 44.09
+        },
+        {
+          "chain": "A",
+          "resseq": 170,
+          "resname": "VAL",
+          "plddt": 42.38
+        },
+        {
+          "chain": "A",
+          "resseq": 171,
+          "resname": "PRO",
+          "plddt": 42.44
+        },
+        {
+          "chain": "A",
+          "resseq": 172,
+          "resname": "LEU",
+          "plddt": 44.97
+        },
+        {
+          "chain": "A",
+          "resseq": 173,
+          "resname": "SER",
+          "plddt": 45.53
+        },
+        {
+          "chain": "A",
+          "resseq": 174,
+          "resname": "LEU",
+          "plddt": 51.41
+        },
+        {
+          "chain": "A",
+          "resseq": 175,
+          "resname": "SER",
+          "plddt": 43.78
+        },
+        {
+          "chain": "A",
+          "resseq": 176,
+          "resname": "SER",
+          "plddt": 39.91
+        },
+        {
+          "chain": "A",
+          "resseq": 177,
+          "resname": "ARG",
+          "plddt": 42.06
+        },
+        {
+          "chain": "A",
+          "resseq": 178,
+          "resname": "SER",
+          "plddt": 35.88
+        },
+        {
+          "chain": "A",
+          "resseq": 179,
+          "resname": "ILE",
+          "plddt": 40.47
+        },
+        {
+          "chain": "A",
+          "resseq": 180,
+          "resname": "GLN",
+          "plddt": 30.42
+        }
+      ],
+      "grade": "very_high",
+      "source_pdb": ".ci_artifacts\\colabfold-51932360838\\work\\colabfold-208162\\colabfold\\208162\\208162_unrelaxed_rank_001_alphafold2_multimer_v3_model_1_seed_000.pdb",
+      "motif_anchor": "LDGPYQP (trimmed sequence index 0)",
+      "pTM": 0.854,
+      "gate_passed": true,
+      "gate_source": ".ci_artifacts\\colabfold-51932360838\\work\\colabfold-208162\\colabfold\\208162\\gate.json",
+      "copied_to": "output\\208162\\02_model\\colabfold_model.pdb"
+    },
+    "23511021": {
+      "pdb": "23511021_unrelaxed_rank_001_alphafold2_multimer_v3_model_1_seed_000.pdb",
+      "n_residues": 180,
+      "mean_plddt": 91.31,
+      "median_plddt": 97.25,
+      "min_plddt": 35.47,
+      "max_plddt": 98.75,
+      "n_below_70": 17,
+      "n_below_50": 13,
+      "low_confidence_windows": [
+        {
+          "start_resseq": 171,
+          "end_resseq": 180,
+          "mean_plddt": 42.13
+        },
+        {
+          "start_resseq": 169,
+          "end_resseq": 178,
+          "mean_plddt": 42.51
+        },
+        {
+          "start_resseq": 170,
+          "end_resseq": 179,
+          "mean_plddt": 42.61
         }
       ],
       "residues": [
@@ -35,1087 +1151,2206 @@
           "chain": "A",
           "resseq": 1,
           "resname": "VAL",
-          "plddt": 21.53
+          "plddt": 76.31
         },
         {
           "chain": "A",
           "resseq": 2,
           "resname": "LEU",
-          "plddt": 21.83
+          "plddt": 85.0
         },
         {
           "chain": "A",
           "resseq": 3,
           "resname": "ASP",
-          "plddt": 22.22
+          "plddt": 84.5
         },
         {
           "chain": "A",
           "resseq": 4,
           "resname": "GLY",
-          "plddt": 23.84
+          "plddt": 81.25
         },
         {
           "chain": "A",
           "resseq": 5,
           "resname": "PRO",
-          "plddt": 26.3
+          "plddt": 87.88
         },
         {
           "chain": "A",
           "resseq": 6,
           "resname": "TYR",
-          "plddt": 29.75
+          "plddt": 86.5
         },
         {
           "chain": "A",
           "resseq": 7,
           "resname": "GLN",
-          "plddt": 27.52
+          "plddt": 86.62
         },
         {
           "chain": "A",
           "resseq": 8,
           "resname": "PRO",
-          "plddt": 31.16
+          "plddt": 81.69
         },
         {
           "chain": "A",
           "resseq": 9,
           "resname": "THR",
-          "plddt": 33.44
+          "plddt": 87.5
         },
         {
           "chain": "A",
           "resseq": 10,
           "resname": "SER",
-          "plddt": 30.62
+          "plddt": 92.12
         },
         {
           "chain": "A",
           "resseq": 11,
           "resname": "PHE",
-          "plddt": 36.28
+          "plddt": 91.56
         },
         {
           "chain": "A",
           "resseq": 12,
           "resname": "LYS",
-          "plddt": 34.12
+          "plddt": 94.94
         },
         {
           "chain": "A",
           "resseq": 13,
           "resname": "PRO",
-          "plddt": 30.56
+          "plddt": 94.38
         },
         {
           "chain": "A",
           "resseq": 14,
           "resname": "PRO",
-          "plddt": 29.59
+          "plddt": 94.5
         },
         {
           "chain": "A",
           "resseq": 15,
           "resname": "ASN",
-          "plddt": 37.16
+          "plddt": 96.88
         },
         {
           "chain": "A",
           "resseq": 16,
           "resname": "ASP",
-          "plddt": 45.59
+          "plddt": 97.31
         },
         {
           "chain": "A",
           "resseq": 17,
           "resname": "TYR",
-          "plddt": 35.03
+          "plddt": 97.38
         },
         {
           "chain": "A",
           "resseq": 18,
           "resname": "TRP",
-          "plddt": 41.72
+          "plddt": 97.81
         },
         {
           "chain": "A",
           "resseq": 19,
           "resname": "ILE",
-          "plddt": 44.97
+          "plddt": 98.0
         },
         {
           "chain": "A",
           "resseq": 20,
           "resname": "LEU",
-          "plddt": 44.62
+          "plddt": 97.94
         },
         {
           "chain": "A",
           "resseq": 21,
           "resname": "LEU",
-          "plddt": 44.66
+          "plddt": 97.5
         },
         {
           "chain": "A",
           "resseq": 22,
           "resname": "ASN",
-          "plddt": 39.31
+          "plddt": 96.12
         },
         {
           "chain": "A",
           "resseq": 23,
           "resname": "PRO",
-          "plddt": 31.19
+          "plddt": 95.31
         },
         {
           "chain": "A",
           "resseq": 24,
           "resname": "ILE",
-          "plddt": 27.31
+          "plddt": 86.5
         },
         {
           "chain": "A",
           "resseq": 25,
           "resname": "ASN",
-          "plddt": 25.52
+          "plddt": 83.44
         },
         {
           "chain": "A",
           "resseq": 26,
           "resname": "GLN",
-          "plddt": 24.38
+          "plddt": 78.56
         },
         {
           "chain": "A",
           "resseq": 27,
           "resname": "GLN",
-          "plddt": 23.98
+          "plddt": 90.12
         },
         {
           "chain": "A",
           "resseq": 28,
           "resname": "ILE",
-          "plddt": 27.23
+          "plddt": 96.81
         },
         {
           "chain": "A",
           "resseq": 29,
           "resname": "VAL",
-          "plddt": 24.92
+          "plddt": 97.69
         },
         {
           "chain": "A",
           "resseq": 30,
           "resname": "LEU",
-          "plddt": 27.42
+          "plddt": 97.81
         },
         {
           "chain": "A",
           "resseq": 31,
           "resname": "GLU",
-          "plddt": 25.38
+          "plddt": 98.12
         },
         {
           "chain": "A",
           "resseq": 32,
           "resname": "GLY",
-          "plddt": 25.77
+          "plddt": 98.25
         },
         {
           "chain": "A",
           "resseq": 33,
           "resname": "THR",
-          "plddt": 22.91
+          "plddt": 98.38
         },
         {
           "chain": "A",
           "resseq": 34,
           "resname": "ASN",
-          "plddt": 26.52
+          "plddt": 97.94
         },
         {
           "chain": "A",
           "resseq": 35,
           "resname": "ARG",
-          "plddt": 27.48
+          "plddt": 96.94
         },
         {
           "chain": "A",
           "resseq": 36,
           "resname": "THR",
-          "plddt": 29.8
+          "plddt": 96.69
         },
         {
           "chain": "A",
           "resseq": 37,
           "resname": "ASP",
-          "plddt": 35.56
+          "plddt": 97.56
         },
         {
           "chain": "A",
           "resseq": 38,
           "resname": "VAL",
-          "plddt": 33.78
+          "plddt": 97.81
         },
         {
           "chain": "A",
           "resseq": 39,
           "resname": "TRP",
-          "plddt": 40.03
+          "plddt": 98.31
         },
         {
           "chain": "A",
           "resseq": 40,
           "resname": "VAL",
-          "plddt": 38.22
+          "plddt": 98.44
         },
         {
           "chain": "A",
           "resseq": 41,
           "resname": "ALA",
-          "plddt": 38.81
+          "plddt": 98.44
         },
         {
           "chain": "A",
           "resseq": 42,
           "resname": "LEU",
-          "plddt": 46.25
+          "plddt": 98.44
         },
         {
           "chain": "A",
           "resseq": 43,
           "resname": "LEU",
-          "plddt": 44.47
+          "plddt": 98.31
         },
         {
           "chain": "A",
           "resseq": 44,
           "resname": "LEU",
-          "plddt": 48.16
+          "plddt": 98.31
         },
         {
           "chain": "A",
           "resseq": 45,
           "resname": "VAL",
-          "plddt": 44.62
+          "plddt": 97.88
         },
         {
           "chain": "A",
           "resseq": 46,
           "resname": "GLU",
-          "plddt": 48.81
+          "plddt": 97.5
         },
         {
           "chain": "A",
           "resseq": 47,
           "resname": "PRO",
-          "plddt": 42.47
+          "plddt": 97.12
         },
         {
           "chain": "A",
           "resseq": 48,
           "resname": "ASN",
-          "plddt": 47.69
+          "plddt": 97.5
         },
         {
           "chain": "A",
           "resseq": 49,
           "resname": "VAL",
-          "plddt": 47.78
+          "plddt": 97.06
         },
         {
           "chain": "A",
           "resseq": 50,
           "resname": "THR",
-          "plddt": 51.94
+          "plddt": 97.56
         },
         {
           "chain": "A",
           "resseq": 51,
           "resname": "ASN",
-          "plddt": 53.72
+          "plddt": 97.69
         },
         {
           "chain": "A",
           "resseq": 52,
           "resname": "GLN",
-          "plddt": 48.09
+          "plddt": 97.5
         },
         {
           "chain": "A",
           "resseq": 53,
           "resname": "SER",
-          "plddt": 52.44
+          "plddt": 97.44
         },
         {
           "chain": "A",
           "resseq": 54,
           "resname": "ARG",
-          "plddt": 46.72
+          "plddt": 96.75
         },
         {
           "chain": "A",
           "resseq": 55,
           "resname": "GLN",
-          "plddt": 46.31
+          "plddt": 97.25
         },
         {
           "chain": "A",
           "resseq": 56,
           "resname": "TYR",
-          "plddt": 45.34
+          "plddt": 97.06
         },
         {
           "chain": "A",
           "resseq": 57,
           "resname": "THR",
-          "plddt": 40.34
+          "plddt": 97.0
         },
         {
           "chain": "A",
           "resseq": 58,
           "resname": "LEU",
-          "plddt": 41.25
+          "plddt": 97.31
         },
         {
           "chain": "A",
           "resseq": 59,
           "resname": "PHE",
-          "plddt": 38.38
+          "plddt": 97.12
         },
         {
           "chain": "A",
           "resseq": 60,
           "resname": "GLY",
-          "plddt": 38.91
+          "plddt": 95.19
         },
         {
           "chain": "A",
           "resseq": 61,
           "resname": "GLU",
-          "plddt": 40.44
+          "plddt": 96.38
         },
         {
           "chain": "A",
           "resseq": 62,
           "resname": "THR",
-          "plddt": 45.22
+          "plddt": 97.19
         },
         {
           "chain": "A",
           "resseq": 63,
           "resname": "LYS",
-          "plddt": 46.75
+          "plddt": 96.5
         },
         {
           "chain": "A",
           "resseq": 64,
           "resname": "GLN",
-          "plddt": 50.94
+          "plddt": 97.25
         },
         {
           "chain": "A",
           "resseq": 65,
           "resname": "ILE",
-          "plddt": 48.88
+          "plddt": 97.0
         },
         {
           "chain": "A",
           "resseq": 66,
           "resname": "THR",
-          "plddt": 53.22
+          "plddt": 97.56
         },
         {
           "chain": "A",
           "resseq": 67,
           "resname": "VAL",
-          "plddt": 49.62
+          "plddt": 97.25
         },
         {
           "chain": "A",
           "resseq": 68,
           "resname": "GLU",
-          "plddt": 53.0
+          "plddt": 98.0
         },
         {
           "chain": "A",
           "resseq": 69,
           "resname": "ASN",
-          "plddt": 52.41
+          "plddt": 98.25
         },
         {
           "chain": "A",
           "resseq": 70,
           "resname": "ASN",
-          "plddt": 52.81
+          "plddt": 97.62
         },
         {
           "chain": "A",
           "resseq": 71,
           "resname": "THR",
-          "plddt": 50.19
+          "plddt": 97.62
         },
         {
           "chain": "A",
           "resseq": 72,
           "resname": "ASN",
-          "plddt": 46.31
+          "plddt": 97.88
         },
         {
           "chain": "A",
           "resseq": 73,
           "resname": "LYS",
-          "plddt": 44.72
+          "plddt": 97.75
         },
         {
           "chain": "A",
           "resseq": 74,
           "resname": "TRP",
-          "plddt": 46.97
+          "plddt": 98.0
         },
         {
           "chain": "A",
           "resseq": 75,
           "resname": "LYS",
-          "plddt": 47.12
+          "plddt": 98.25
         },
         {
           "chain": "A",
           "resseq": 76,
           "resname": "PHE",
-          "plddt": 51.47
+          "plddt": 98.5
         },
         {
           "chain": "A",
           "resseq": 77,
           "resname": "TYR",
-          "plddt": 45.88
+          "plddt": 98.5
         },
         {
           "chain": "A",
           "resseq": 78,
           "resname": "GLU",
-          "plddt": 49.44
+          "plddt": 98.62
         },
         {
           "chain": "A",
           "resseq": 79,
           "resname": "MET",
-          "plddt": 47.38
+          "plddt": 98.44
         },
         {
           "chain": "A",
           "resseq": 80,
           "resname": "PHE",
-          "plddt": 47.41
+          "plddt": 98.31
         },
         {
           "chain": "A",
           "resseq": 81,
           "resname": "ARG",
-          "plddt": 40.72
+          "plddt": 97.56
         },
         {
           "chain": "A",
           "resseq": 82,
           "resname": "ASN",
-          "plddt": 43.66
+          "plddt": 97.25
         },
         {
           "chain": "A",
           "resseq": 83,
           "resname": "SER",
-          "plddt": 45.59
+          "plddt": 97.19
         },
         {
           "chain": "A",
           "resseq": 84,
           "resname": "SER",
-          "plddt": 44.16
+          "plddt": 95.12
         },
         {
           "chain": "A",
           "resseq": 85,
           "resname": "SER",
-          "plddt": 40.69
+          "plddt": 95.81
         },
         {
           "chain": "A",
           "resseq": 86,
           "resname": "ALA",
-          "plddt": 38.0
+          "plddt": 96.56
         },
         {
           "chain": "A",
           "resseq": 87,
           "resname": "GLU",
-          "plddt": 38.53
+          "plddt": 96.56
         },
         {
           "chain": "A",
           "resseq": 88,
           "resname": "PHE",
-          "plddt": 42.88
+          "plddt": 97.12
         },
         {
           "chain": "A",
           "resseq": 89,
           "resname": "GLN",
-          "plddt": 45.5
+          "plddt": 97.19
         },
         {
           "chain": "A",
           "resseq": 90,
           "resname": "HIS",
-          "plddt": 43.81
+          "plddt": 97.88
         },
         {
           "chain": "A",
           "resseq": 91,
           "resname": "LYS",
-          "plddt": 40.72
+          "plddt": 97.75
         },
         {
           "chain": "A",
           "resseq": 92,
           "resname": "ARG",
-          "plddt": 41.78
+          "plddt": 97.94
         },
         {
           "chain": "A",
           "resseq": 93,
           "resname": "THR",
-          "plddt": 44.06
+          "plddt": 98.62
         },
         {
           "chain": "A",
           "resseq": 94,
           "resname": "LEU",
-          "plddt": 45.25
+          "plddt": 98.69
         },
         {
           "chain": "A",
           "resseq": 95,
           "resname": "THR",
-          "plddt": 41.38
+          "plddt": 98.75
         },
         {
           "chain": "A",
           "resseq": 96,
           "resname": "SER",
-          "plddt": 43.03
+          "plddt": 98.25
         },
         {
           "chain": "A",
           "resseq": 97,
           "resname": "ASP",
-          "plddt": 38.88
+          "plddt": 97.69
         },
         {
           "chain": "A",
           "resseq": 98,
           "resname": "THR",
-          "plddt": 33.62
+          "plddt": 97.19
         },
         {
           "chain": "A",
           "resseq": 99,
           "resname": "LYS",
-          "plddt": 36.78
+          "plddt": 97.25
         },
         {
           "chain": "A",
           "resseq": 100,
           "resname": "LEU",
-          "plddt": 36.72
+          "plddt": 97.94
         },
         {
           "chain": "A",
           "resseq": 101,
           "resname": "ALA",
-          "plddt": 38.0
+          "plddt": 98.19
         },
         {
           "chain": "A",
           "resseq": 102,
           "resname": "GLY",
-          "plddt": 41.31
+          "plddt": 98.25
         },
         {
           "chain": "A",
           "resseq": 103,
           "resname": "PHE",
-          "plddt": 43.62
+          "plddt": 98.38
         },
         {
           "chain": "A",
           "resseq": 104,
           "resname": "LEU",
-          "plddt": 39.97
+          "plddt": 98.44
         },
         {
           "chain": "A",
           "resseq": 105,
           "resname": "LYS",
-          "plddt": 38.41
+          "plddt": 97.94
         },
         {
           "chain": "A",
           "resseq": 106,
           "resname": "HIS",
-          "plddt": 33.81
+          "plddt": 98.0
         },
         {
           "chain": "A",
           "resseq": 107,
           "resname": "GLY",
-          "plddt": 29.8
+          "plddt": 97.06
         },
         {
           "chain": "A",
           "resseq": 108,
           "resname": "GLY",
-          "plddt": 33.94
+          "plddt": 97.31
         },
         {
           "chain": "A",
           "resseq": 109,
           "resname": "ARG",
-          "plddt": 34.88
+          "plddt": 97.94
         },
         {
           "chain": "A",
           "resseq": 110,
           "resname": "VAL",
-          "plddt": 38.22
+          "plddt": 98.38
         },
         {
           "chain": "A",
           "resseq": 111,
           "resname": "TRP",
-          "plddt": 38.47
+          "plddt": 98.5
         },
         {
           "chain": "A",
           "resseq": 112,
           "resname": "THR",
-          "plddt": 42.38
+          "plddt": 98.69
         },
         {
           "chain": "A",
           "resseq": 113,
           "resname": "PHE",
-          "plddt": 44.53
+          "plddt": 98.62
         },
         {
           "chain": "A",
           "resseq": 114,
           "resname": "HIS",
-          "plddt": 36.66
+          "plddt": 98.5
         },
         {
           "chain": "A",
           "resseq": 115,
           "resname": "GLY",
-          "plddt": 28.61
+          "plddt": 98.38
         },
         {
           "chain": "A",
           "resseq": 116,
           "resname": "GLU",
-          "plddt": 27.84
+          "plddt": 98.56
         },
         {
           "chain": "A",
           "resseq": 117,
           "resname": "THR",
-          "plddt": 28.8
+          "plddt": 98.25
         },
         {
           "chain": "A",
           "resseq": 118,
           "resname": "PRO",
-          "plddt": 27.97
+          "plddt": 98.0
         },
         {
           "chain": "A",
           "resseq": 119,
           "resname": "HIS",
-          "plddt": 26.0
+          "plddt": 98.5
         },
         {
           "chain": "A",
           "resseq": 120,
           "resname": "ALA",
-          "plddt": 25.31
+          "plddt": 98.38
         },
         {
           "chain": "A",
           "resseq": 121,
           "resname": "THR",
-          "plddt": 24.88
+          "plddt": 98.38
         },
         {
           "chain": "A",
           "resseq": 122,
           "resname": "THR",
-          "plddt": 29.53
+          "plddt": 98.25
         },
         {
           "chain": "A",
           "resseq": 123,
           "resname": "ASP",
-          "plddt": 28.45
+          "plddt": 98.25
         },
         {
           "chain": "A",
           "resseq": 124,
           "resname": "TYR",
-          "plddt": 30.69
+          "plddt": 97.94
         },
         {
           "chain": "A",
           "resseq": 125,
           "resname": "SER",
-          "plddt": 24.44
+          "plddt": 97.5
         },
         {
           "chain": "A",
           "resseq": 126,
           "resname": "SER",
-          "plddt": 25.55
+          "plddt": 97.69
         },
         {
           "chain": "A",
           "resseq": 127,
           "resname": "THR",
-          "plddt": 24.52
+          "plddt": 97.25
         },
         {
           "chain": "A",
           "resseq": 128,
           "resname": "SER",
-          "plddt": 24.84
+          "plddt": 96.06
         },
         {
           "chain": "A",
           "resseq": 129,
           "resname": "ASN",
-          "plddt": 25.36
+          "plddt": 95.94
         },
         {
           "chain": "A",
           "resseq": 130,
           "resname": "LEU",
-          "plddt": 25.62
+          "plddt": 97.25
         },
         {
           "chain": "A",
           "resseq": 131,
           "resname": "SER",
-          "plddt": 23.92
+          "plddt": 96.38
         },
         {
           "chain": "A",
           "resseq": 132,
           "resname": "GLU",
-          "plddt": 23.88
+          "plddt": 97.06
         },
         {
           "chain": "A",
           "resseq": 133,
           "resname": "VAL",
-          "plddt": 25.55
+          "plddt": 97.81
         },
         {
           "chain": "A",
           "resseq": 134,
           "resname": "GLU",
-          "plddt": 24.5
+          "plddt": 98.0
         },
         {
           "chain": "A",
           "resseq": 135,
           "resname": "THR",
-          "plddt": 26.25
+          "plddt": 97.81
         },
         {
           "chain": "A",
           "resseq": 136,
           "resname": "VAL",
-          "plddt": 26.22
+          "plddt": 97.25
         },
         {
           "chain": "A",
           "resseq": 137,
           "resname": "ILE",
-          "plddt": 26.95
+          "plddt": 96.31
         },
         {
           "chain": "A",
           "resseq": 138,
           "resname": "HIS",
-          "plddt": 27.83
+          "plddt": 95.62
         },
         {
           "chain": "A",
           "resseq": 139,
           "resname": "THR",
-          "plddt": 34.38
+          "plddt": 94.88
         },
         {
           "chain": "A",
           "resseq": 140,
           "resname": "GLU",
-          "plddt": 38.66
+          "plddt": 94.44
         },
         {
           "chain": "A",
           "resseq": 141,
           "resname": "PHE",
-          "plddt": 43.31
+          "plddt": 95.12
         },
         {
           "chain": "A",
           "resseq": 142,
           "resname": "TYR",
-          "plddt": 46.44
+          "plddt": 95.62
         },
         {
           "chain": "A",
           "resseq": 143,
           "resname": "ILE",
-          "plddt": 42.72
+          "plddt": 96.44
         },
         {
           "chain": "A",
           "resseq": 144,
           "resname": "ILE",
-          "plddt": 45.06
+          "plddt": 96.56
         },
         {
           "chain": "A",
           "resseq": 145,
           "resname": "PRO",
-          "plddt": 44.88
+          "plddt": 97.12
         },
         {
           "chain": "A",
           "resseq": 146,
           "resname": "ARG",
-          "plddt": 45.19
+          "plddt": 96.94
         },
         {
           "chain": "A",
           "resseq": 147,
           "resname": "SER",
-          "plddt": 52.72
+          "plddt": 96.06
         },
         {
           "chain": "A",
           "resseq": 148,
           "resname": "GLN",
-          "plddt": 52.12
+          "plddt": 96.81
         },
         {
           "chain": "A",
           "resseq": 149,
           "resname": "GLU",
-          "plddt": 49.47
+          "plddt": 96.75
         },
         {
           "chain": "A",
           "resseq": 150,
           "resname": "SER",
-          "plddt": 55.47
+          "plddt": 96.69
         },
         {
           "chain": "A",
           "resseq": 151,
           "resname": "LYS",
-          "plddt": 50.84
+          "plddt": 96.62
         },
         {
           "chain": "A",
           "resseq": 152,
           "resname": "CYS",
-          "plddt": 50.12
+          "plddt": 96.69
         },
         {
           "chain": "A",
           "resseq": 153,
           "resname": "ASN",
-          "plddt": 48.25
+          "plddt": 97.81
         },
         {
           "chain": "A",
           "resseq": 154,
           "resname": "GLU",
-          "plddt": 52.06
+          "plddt": 97.81
         },
         {
           "chain": "A",
           "resseq": 155,
           "resname": "TYR",
-          "plddt": 49.34
+          "plddt": 97.62
         },
         {
           "chain": "A",
           "resseq": 156,
           "resname": "ILE",
-          "plddt": 42.31
+          "plddt": 98.06
         },
         {
           "chain": "A",
           "resseq": 157,
           "resname": "ASN",
-          "plddt": 46.81
+          "plddt": 98.38
         },
         {
           "chain": "A",
           "resseq": 158,
           "resname": "THR",
-          "plddt": 46.94
+          "plddt": 97.56
         },
         {
           "chain": "A",
           "resseq": 159,
           "resname": "GLY",
-          "plddt": 41.72
+          "plddt": 96.81
         },
         {
           "chain": "A",
           "resseq": 160,
           "resname": "LEU",
-          "plddt": 46.0
+          "plddt": 95.5
         },
         {
           "chain": "A",
           "resseq": 161,
           "resname": "PRO",
-          "plddt": 43.84
+          "plddt": 91.12
         },
         {
           "chain": "A",
           "resseq": 162,
           "resname": "PRO",
-          "plddt": 39.47
+          "plddt": 88.12
         },
         {
           "chain": "A",
           "resseq": 163,
           "resname": "MET",
-          "plddt": 35.56
+          "plddt": 76.56
         },
         {
           "chain": "A",
           "resseq": 164,
           "resname": "GLN",
-          "plddt": 33.91
+          "plddt": 63.62
         },
         {
           "chain": "A",
           "resseq": 165,
           "resname": "ASN",
-          "plddt": 26.8
+          "plddt": 53.28
         },
         {
           "chain": "A",
           "resseq": 166,
           "resname": "THR",
-          "plddt": 25.27
+          "plddt": 58.31
         },
         {
           "chain": "A",
           "resseq": 167,
           "resname": "ARG",
-          "plddt": 24.19
+          "plddt": 50.09
         },
         {
           "chain": "A",
           "resseq": 168,
           "resname": "ASN",
-          "plddt": 26.94
+          "plddt": 45.94
         },
         {
           "chain": "A",
           "resseq": 169,
           "resname": "ILE",
-          "plddt": 28.55
+          "plddt": 43.88
         },
         {
           "chain": "A",
           "resseq": 170,
           "resname": "VAL",
-          "plddt": 26.34
+          "plddt": 42.62
         },
         {
           "chain": "A",
           "resseq": 171,
           "resname": "PRO",
-          "plddt": 26.84
+          "plddt": 40.28
         },
         {
           "chain": "A",
           "resseq": 172,
           "resname": "VAL",
-          "plddt": 27.53
+          "plddt": 44.31
         },
         {
           "chain": "A",
           "resseq": 173,
           "resname": "ALA",
-          "plddt": 24.09
+          "plddt": 41.38
         },
         {
           "chain": "A",
           "resseq": 174,
           "resname": "LEU",
-          "plddt": 27.41
+          "plddt": 47.69
         },
         {
           "chain": "A",
           "resseq": 175,
           "resname": "SER",
-          "plddt": 20.89
+          "plddt": 43.16
         },
         {
           "chain": "A",
           "resseq": 176,
           "resname": "SER",
-          "plddt": 23.09
+          "plddt": 44.91
         },
         {
           "chain": "A",
           "resseq": 177,
           "resname": "ARG",
-          "plddt": 21.42
+          "plddt": 41.41
         },
         {
           "chain": "A",
           "resseq": 178,
           "resname": "SER",
-          "plddt": 20.89
+          "plddt": 35.47
         },
         {
           "chain": "A",
           "resseq": 179,
           "resname": "VAL",
-          "plddt": 20.81
+          "plddt": 44.91
         },
         {
           "chain": "A",
           "resseq": 180,
           "resname": "THR",
-          "plddt": 23.73
+          "plddt": 37.75
         }
       ],
-      "grade": "very_low",
-      "source_pdb": "C:\\Users\\ljs\\Documents\\Trae-CN\\default\\HBGA_pipeline\\.ci_artifacts\\colabfold-51867009601\\work\\colabfold-23511021\\23511021_VP8star_P_9__trimmed_from_conserved_motif_unrelaxed_rank_001_alphafold2_ptm_model_1_seed_000.pdb",
+      "grade": "very_high",
+      "source_pdb": ".ci_artifacts\\colabfold-51928402578\\work\\colabfold-23511021\\colabfold\\23511021\\23511021_unrelaxed_rank_001_alphafold2_multimer_v3_model_1_seed_000.pdb",
       "motif_anchor": "LDGPYQP (trimmed sequence index 0)",
-      "copied_to": "output\\23511021_VP8star_P_9__trimmed_from_conserved_motif\\02_model\\colabfold_model.pdb"
+      "pTM": 0.849,
+      "gate_passed": true,
+      "gate_source": ".ci_artifacts\\colabfold-51928402578\\work\\colabfold-23511021\\colabfold\\23511021\\gate.json",
+      "copied_to": "output\\23511021\\02_model\\colabfold_model.pdb"
+    },
+    "32325041800134P249VP4F": {
+      "pdb": "32325041800134P249VP4F_unrelaxed_rank_001_alphafold2_multimer_v3_model_1_seed_000.pdb",
+      "n_residues": 180,
+      "mean_plddt": 90.61,
+      "median_plddt": 96.75,
+      "min_plddt": 31.02,
+      "max_plddt": 98.56,
+      "n_below_70": 18,
+      "n_below_50": 14,
+      "low_confidence_windows": [
+        {
+          "start_resseq": 171,
+          "end_resseq": 180,
+          "mean_plddt": 42.43
+        },
+        {
+          "start_resseq": 170,
+          "end_resseq": 179,
+          "mean_plddt": 43.56
+        },
+        {
+          "start_resseq": 169,
+          "end_resseq": 178,
+          "mean_plddt": 43.88
+        }
+      ],
+      "residues": [
+        {
+          "chain": "A",
+          "resseq": 1,
+          "resname": "ILE",
+          "plddt": 70.62
+        },
+        {
+          "chain": "A",
+          "resseq": 2,
+          "resname": "LEU",
+          "plddt": 83.75
+        },
+        {
+          "chain": "A",
+          "resseq": 3,
+          "resname": "ASP",
+          "plddt": 91.12
+        },
+        {
+          "chain": "A",
+          "resseq": 4,
+          "resname": "GLY",
+          "plddt": 91.62
+        },
+        {
+          "chain": "A",
+          "resseq": 5,
+          "resname": "PRO",
+          "plddt": 92.5
+        },
+        {
+          "chain": "A",
+          "resseq": 6,
+          "resname": "TYR",
+          "plddt": 94.81
+        },
+        {
+          "chain": "A",
+          "resseq": 7,
+          "resname": "GLN",
+          "plddt": 94.62
+        },
+        {
+          "chain": "A",
+          "resseq": 8,
+          "resname": "PRO",
+          "plddt": 93.31
+        },
+        {
+          "chain": "A",
+          "resseq": 9,
+          "resname": "THR",
+          "plddt": 96.56
+        },
+        {
+          "chain": "A",
+          "resseq": 10,
+          "resname": "THR",
+          "plddt": 97.62
+        },
+        {
+          "chain": "A",
+          "resseq": 11,
+          "resname": "PHE",
+          "plddt": 97.0
+        },
+        {
+          "chain": "A",
+          "resseq": 12,
+          "resname": "THR",
+          "plddt": 97.12
+        },
+        {
+          "chain": "A",
+          "resseq": 13,
+          "resname": "PRO",
+          "plddt": 95.88
+        },
+        {
+          "chain": "A",
+          "resseq": 14,
+          "resname": "PRO",
+          "plddt": 95.06
+        },
+        {
+          "chain": "A",
+          "resseq": 15,
+          "resname": "THR",
+          "plddt": 95.88
+        },
+        {
+          "chain": "A",
+          "resseq": 16,
+          "resname": "ASP",
+          "plddt": 96.69
+        },
+        {
+          "chain": "A",
+          "resseq": 17,
+          "resname": "TYR",
+          "plddt": 97.19
+        },
+        {
+          "chain": "A",
+          "resseq": 18,
+          "resname": "TRP",
+          "plddt": 97.88
+        },
+        {
+          "chain": "A",
+          "resseq": 19,
+          "resname": "ILE",
+          "plddt": 97.69
+        },
+        {
+          "chain": "A",
+          "resseq": 20,
+          "resname": "LEU",
+          "plddt": 97.19
+        },
+        {
+          "chain": "A",
+          "resseq": 21,
+          "resname": "ILE",
+          "plddt": 97.06
+        },
+        {
+          "chain": "A",
+          "resseq": 22,
+          "resname": "ASN",
+          "plddt": 95.31
+        },
+        {
+          "chain": "A",
+          "resseq": 23,
+          "resname": "SER",
+          "plddt": 91.56
+        },
+        {
+          "chain": "A",
+          "resseq": 24,
+          "resname": "ASN",
+          "plddt": 80.38
+        },
+        {
+          "chain": "A",
+          "resseq": 25,
+          "resname": "THR",
+          "plddt": 77.62
+        },
+        {
+          "chain": "A",
+          "resseq": 26,
+          "resname": "ASN",
+          "plddt": 82.38
+        },
+        {
+          "chain": "A",
+          "resseq": 27,
+          "resname": "GLY",
+          "plddt": 95.31
+        },
+        {
+          "chain": "A",
+          "resseq": 28,
+          "resname": "VAL",
+          "plddt": 97.69
+        },
+        {
+          "chain": "A",
+          "resseq": 29,
+          "resname": "VAL",
+          "plddt": 98.0
+        },
+        {
+          "chain": "A",
+          "resseq": 30,
+          "resname": "TYR",
+          "plddt": 98.06
+        },
+        {
+          "chain": "A",
+          "resseq": 31,
+          "resname": "GLU",
+          "plddt": 98.25
+        },
+        {
+          "chain": "A",
+          "resseq": 32,
+          "resname": "SER",
+          "plddt": 98.38
+        },
+        {
+          "chain": "A",
+          "resseq": 33,
+          "resname": "THR",
+          "plddt": 97.81
+        },
+        {
+          "chain": "A",
+          "resseq": 34,
+          "resname": "ASN",
+          "plddt": 96.62
+        },
+        {
+          "chain": "A",
+          "resseq": 35,
+          "resname": "ASN",
+          "plddt": 95.0
+        },
+        {
+          "chain": "A",
+          "resseq": 36,
+          "resname": "SER",
+          "plddt": 94.25
+        },
+        {
+          "chain": "A",
+          "resseq": 37,
+          "resname": "ASP",
+          "plddt": 95.19
+        },
+        {
+          "chain": "A",
+          "resseq": 38,
+          "resname": "PHE",
+          "plddt": 95.94
+        },
+        {
+          "chain": "A",
+          "resseq": 39,
+          "resname": "TRP",
+          "plddt": 97.25
+        },
+        {
+          "chain": "A",
+          "resseq": 40,
+          "resname": "THR",
+          "plddt": 97.88
+        },
+        {
+          "chain": "A",
+          "resseq": 41,
+          "resname": "ALA",
+          "plddt": 97.88
+        },
+        {
+          "chain": "A",
+          "resseq": 42,
+          "resname": "VAL",
+          "plddt": 98.25
+        },
+        {
+          "chain": "A",
+          "resseq": 43,
+          "resname": "ILE",
+          "plddt": 98.0
+        },
+        {
+          "chain": "A",
+          "resseq": 44,
+          "resname": "ALA",
+          "plddt": 98.19
+        },
+        {
+          "chain": "A",
+          "resseq": 45,
+          "resname": "VAL",
+          "plddt": 97.81
+        },
+        {
+          "chain": "A",
+          "resseq": 46,
+          "resname": "GLU",
+          "plddt": 97.56
+        },
+        {
+          "chain": "A",
+          "resseq": 47,
+          "resname": "PRO",
+          "plddt": 97.06
+        },
+        {
+          "chain": "A",
+          "resseq": 48,
+          "resname": "HIS",
+          "plddt": 97.81
+        },
+        {
+          "chain": "A",
+          "resseq": 49,
+          "resname": "VAL",
+          "plddt": 97.94
+        },
+        {
+          "chain": "A",
+          "resseq": 50,
+          "resname": "ASN",
+          "plddt": 98.31
+        },
+        {
+          "chain": "A",
+          "resseq": 51,
+          "resname": "PRO",
+          "plddt": 97.94
+        },
+        {
+          "chain": "A",
+          "resseq": 52,
+          "resname": "VAL",
+          "plddt": 98.19
+        },
+        {
+          "chain": "A",
+          "resseq": 53,
+          "resname": "ASP",
+          "plddt": 97.81
+        },
+        {
+          "chain": "A",
+          "resseq": 54,
+          "resname": "ARG",
+          "plddt": 97.44
+        },
+        {
+          "chain": "A",
+          "resseq": 55,
+          "resname": "GLN",
+          "plddt": 97.5
+        },
+        {
+          "chain": "A",
+          "resseq": 56,
+          "resname": "TYR",
+          "plddt": 96.94
+        },
+        {
+          "chain": "A",
+          "resseq": 57,
+          "resname": "ASN",
+          "plddt": 97.06
+        },
+        {
+          "chain": "A",
+          "resseq": 58,
+          "resname": "VAL",
+          "plddt": 97.06
+        },
+        {
+          "chain": "A",
+          "resseq": 59,
+          "resname": "PHE",
+          "plddt": 96.75
+        },
+        {
+          "chain": "A",
+          "resseq": 60,
+          "resname": "GLY",
+          "plddt": 95.06
+        },
+        {
+          "chain": "A",
+          "resseq": 61,
+          "resname": "GLU",
+          "plddt": 95.38
+        },
+        {
+          "chain": "A",
+          "resseq": 62,
+          "resname": "ASN",
+          "plddt": 96.62
+        },
+        {
+          "chain": "A",
+          "resseq": 63,
+          "resname": "LYS",
+          "plddt": 96.38
+        },
+        {
+          "chain": "A",
+          "resseq": 64,
+          "resname": "GLN",
+          "plddt": 97.0
+        },
+        {
+          "chain": "A",
+          "resseq": 65,
+          "resname": "PHE",
+          "plddt": 96.88
+        },
+        {
+          "chain": "A",
+          "resseq": 66,
+          "resname": "ASN",
+          "plddt": 97.31
+        },
+        {
+          "chain": "A",
+          "resseq": 67,
+          "resname": "VAL",
+          "plddt": 97.75
+        },
+        {
+          "chain": "A",
+          "resseq": 68,
+          "resname": "ARG",
+          "plddt": 97.88
+        },
+        {
+          "chain": "A",
+          "resseq": 69,
+          "resname": "ASN",
+          "plddt": 98.38
+        },
+        {
+          "chain": "A",
+          "resseq": 70,
+          "resname": "ASP",
+          "plddt": 97.62
+        },
+        {
+          "chain": "A",
+          "resseq": 71,
+          "resname": "SER",
+          "plddt": 97.44
+        },
+        {
+          "chain": "A",
+          "resseq": 72,
+          "resname": "ASP",
+          "plddt": 98.0
+        },
+        {
+          "chain": "A",
+          "resseq": 73,
+          "resname": "LYS",
+          "plddt": 97.5
+        },
+        {
+          "chain": "A",
+          "resseq": 74,
+          "resname": "TRP",
+          "plddt": 97.81
+        },
+        {
+          "chain": "A",
+          "resseq": 75,
+          "resname": "LYS",
+          "plddt": 98.0
+        },
+        {
+          "chain": "A",
+          "resseq": 76,
+          "resname": "PHE",
+          "plddt": 98.31
+        },
+        {
+          "chain": "A",
+          "resseq": 77,
+          "resname": "LEU",
+          "plddt": 98.31
+        },
+        {
+          "chain": "A",
+          "resseq": 78,
+          "resname": "GLU",
+          "plddt": 98.31
+        },
+        {
+          "chain": "A",
+          "resseq": 79,
+          "resname": "MET",
+          "plddt": 98.06
+        },
+        {
+          "chain": "A",
+          "resseq": 80,
+          "resname": "PHE",
+          "plddt": 97.25
+        },
+        {
+          "chain": "A",
+          "resseq": 81,
+          "resname": "ARG",
+          "plddt": 96.19
+        },
+        {
+          "chain": "A",
+          "resseq": 82,
+          "resname": "GLY",
+          "plddt": 93.44
+        },
+        {
+          "chain": "A",
+          "resseq": 83,
+          "resname": "SER",
+          "plddt": 89.38
+        },
+        {
+          "chain": "A",
+          "resseq": 84,
+          "resname": "SER",
+          "plddt": 87.38
+        },
+        {
+          "chain": "A",
+          "resseq": 85,
+          "resname": "GLN",
+          "plddt": 87.38
+        },
+        {
+          "chain": "A",
+          "resseq": 86,
+          "resname": "ASN",
+          "plddt": 85.75
+        },
+        {
+          "chain": "A",
+          "resseq": 87,
+          "resname": "ASP",
+          "plddt": 93.5
+        },
+        {
+          "chain": "A",
+          "resseq": 88,
+          "resname": "PHE",
+          "plddt": 96.56
+        },
+        {
+          "chain": "A",
+          "resseq": 89,
+          "resname": "TYR",
+          "plddt": 96.44
+        },
+        {
+          "chain": "A",
+          "resseq": 90,
+          "resname": "ASN",
+          "plddt": 97.44
+        },
+        {
+          "chain": "A",
+          "resseq": 91,
+          "resname": "ARG",
+          "plddt": 96.94
+        },
+        {
+          "chain": "A",
+          "resseq": 92,
+          "resname": "ARG",
+          "plddt": 97.88
+        },
+        {
+          "chain": "A",
+          "resseq": 93,
+          "resname": "THR",
+          "plddt": 98.56
+        },
+        {
+          "chain": "A",
+          "resseq": 94,
+          "resname": "LEU",
+          "plddt": 98.56
+        },
+        {
+          "chain": "A",
+          "resseq": 95,
+          "resname": "THR",
+          "plddt": 98.5
+        },
+        {
+          "chain": "A",
+          "resseq": 96,
+          "resname": "SER",
+          "plddt": 97.62
+        },
+        {
+          "chain": "A",
+          "resseq": 97,
+          "resname": "ASP",
+          "plddt": 96.5
+        },
+        {
+          "chain": "A",
+          "resseq": 98,
+          "resname": "THR",
+          "plddt": 96.12
+        },
+        {
+          "chain": "A",
+          "resseq": 99,
+          "resname": "LYS",
+          "plddt": 96.31
+        },
+        {
+          "chain": "A",
+          "resseq": 100,
+          "resname": "LEU",
+          "plddt": 97.19
+        },
+        {
+          "chain": "A",
+          "resseq": 101,
+          "resname": "VAL",
+          "plddt": 97.94
+        },
+        {
+          "chain": "A",
+          "resseq": 102,
+          "resname": "GLY",
+          "plddt": 97.56
+        },
+        {
+          "chain": "A",
+          "resseq": 103,
+          "resname": "ILE",
+          "plddt": 98.31
+        },
+        {
+          "chain": "A",
+          "resseq": 104,
+          "resname": "LEU",
+          "plddt": 97.81
+        },
+        {
+          "chain": "A",
+          "resseq": 105,
+          "resname": "LYS",
+          "plddt": 96.69
+        },
+        {
+          "chain": "A",
+          "resseq": 106,
+          "resname": "TYR",
+          "plddt": 95.12
+        },
+        {
+          "chain": "A",
+          "resseq": 107,
+          "resname": "GLY",
+          "plddt": 94.0
+        },
+        {
+          "chain": "A",
+          "resseq": 108,
+          "resname": "GLY",
+          "plddt": 91.75
+        },
+        {
+          "chain": "A",
+          "resseq": 109,
+          "resname": "ARG",
+          "plddt": 96.62
+        },
+        {
+          "chain": "A",
+          "resseq": 110,
+          "resname": "ILE",
+          "plddt": 97.69
+        },
+        {
+          "chain": "A",
+          "resseq": 111,
+          "resname": "TRP",
+          "plddt": 97.94
+        },
+        {
+          "chain": "A",
+          "resseq": 112,
+          "resname": "THR",
+          "plddt": 98.5
+        },
+        {
+          "chain": "A",
+          "resseq": 113,
+          "resname": "PHE",
+          "plddt": 98.5
+        },
+        {
+          "chain": "A",
+          "resseq": 114,
+          "resname": "HIS",
+          "plddt": 98.5
+        },
+        {
+          "chain": "A",
+          "resseq": 115,
+          "resname": "GLY",
+          "plddt": 98.44
+        },
+        {
+          "chain": "A",
+          "resseq": 116,
+          "resname": "GLU",
+          "plddt": 98.56
+        },
+        {
+          "chain": "A",
+          "resseq": 117,
+          "resname": "THR",
+          "plddt": 98.25
+        },
+        {
+          "chain": "A",
+          "resseq": 118,
+          "resname": "PRO",
+          "plddt": 98.06
+        },
+        {
+          "chain": "A",
+          "resseq": 119,
+          "resname": "ARG",
+          "plddt": 98.25
+        },
+        {
+          "chain": "A",
+          "resseq": 120,
+          "resname": "ALA",
+          "plddt": 98.38
+        },
+        {
+          "chain": "A",
+          "resseq": 121,
+          "resname": "THR",
+          "plddt": 98.0
+        },
+        {
+          "chain": "A",
+          "resseq": 122,
+          "resname": "THR",
+          "plddt": 97.88
+        },
+        {
+          "chain": "A",
+          "resseq": 123,
+          "resname": "ASP",
+          "plddt": 97.75
+        },
+        {
+          "chain": "A",
+          "resseq": 124,
+          "resname": "SER",
+          "plddt": 96.75
+        },
+        {
+          "chain": "A",
+          "resseq": 125,
+          "resname": "SER",
+          "plddt": 95.62
+        },
+        {
+          "chain": "A",
+          "resseq": 126,
+          "resname": "ASN",
+          "plddt": 94.0
+        },
+        {
+          "chain": "A",
+          "resseq": 127,
+          "resname": "THR",
+          "plddt": 93.44
+        },
+        {
+          "chain": "A",
+          "resseq": 128,
+          "resname": "ALA",
+          "plddt": 91.0
+        },
+        {
+          "chain": "A",
+          "resseq": 129,
+          "resname": "ASN",
+          "plddt": 92.38
+        },
+        {
+          "chain": "A",
+          "resseq": 130,
+          "resname": "LEU",
+          "plddt": 94.25
+        },
+        {
+          "chain": "A",
+          "resseq": 131,
+          "resname": "ASN",
+          "plddt": 93.38
+        },
+        {
+          "chain": "A",
+          "resseq": 132,
+          "resname": "ASP",
+          "plddt": 95.56
+        },
+        {
+          "chain": "A",
+          "resseq": 133,
+          "resname": "ILE",
+          "plddt": 96.94
+        },
+        {
+          "chain": "A",
+          "resseq": 134,
+          "resname": "SER",
+          "plddt": 97.94
+        },
+        {
+          "chain": "A",
+          "resseq": 135,
+          "resname": "ILE",
+          "plddt": 98.31
+        },
+        {
+          "chain": "A",
+          "resseq": 136,
+          "resname": "THR",
+          "plddt": 97.94
+        },
+        {
+          "chain": "A",
+          "resseq": 137,
+          "resname": "ILE",
+          "plddt": 97.31
+        },
+        {
+          "chain": "A",
+          "resseq": 138,
+          "resname": "HIS",
+          "plddt": 96.81
+        },
+        {
+          "chain": "A",
+          "resseq": 139,
+          "resname": "SER",
+          "plddt": 94.75
+        },
+        {
+          "chain": "A",
+          "resseq": 140,
+          "resname": "GLU",
+          "plddt": 94.81
+        },
+        {
+          "chain": "A",
+          "resseq": 141,
+          "resname": "PHE",
+          "plddt": 95.5
+        },
+        {
+          "chain": "A",
+          "resseq": 142,
+          "resname": "TYR",
+          "plddt": 95.81
+        },
+        {
+          "chain": "A",
+          "resseq": 143,
+          "resname": "ILE",
+          "plddt": 96.62
+        },
+        {
+          "chain": "A",
+          "resseq": 144,
+          "resname": "ILE",
+          "plddt": 96.0
+        },
+        {
+          "chain": "A",
+          "resseq": 145,
+          "resname": "PRO",
+          "plddt": 96.69
+        },
+        {
+          "chain": "A",
+          "resseq": 146,
+          "resname": "ARG",
+          "plddt": 96.12
+        },
+        {
+          "chain": "A",
+          "resseq": 147,
+          "resname": "SER",
+          "plddt": 94.38
+        },
+        {
+          "chain": "A",
+          "resseq": 148,
+          "resname": "GLN",
+          "plddt": 95.31
+        },
+        {
+          "chain": "A",
+          "resseq": 149,
+          "resname": "GLU",
+          "plddt": 94.81
+        },
+        {
+          "chain": "A",
+          "resseq": 150,
+          "resname": "SER",
+          "plddt": 95.12
+        },
+        {
+          "chain": "A",
+          "resseq": 151,
+          "resname": "LYS",
+          "plddt": 95.5
+        },
+        {
+          "chain": "A",
+          "resseq": 152,
+          "resname": "CYS",
+          "plddt": 95.25
+        },
+        {
+          "chain": "A",
+          "resseq": 153,
+          "resname": "ASN",
+          "plddt": 96.94
+        },
+        {
+          "chain": "A",
+          "resseq": 154,
+          "resname": "GLU",
+          "plddt": 97.06
+        },
+        {
+          "chain": "A",
+          "resseq": 155,
+          "resname": "TYR",
+          "plddt": 96.75
+        },
+        {
+          "chain": "A",
+          "resseq": 156,
+          "resname": "ILE",
+          "plddt": 97.5
+        },
+        {
+          "chain": "A",
+          "resseq": 157,
+          "resname": "ASN",
+          "plddt": 98.12
+        },
+        {
+          "chain": "A",
+          "resseq": 158,
+          "resname": "ASN",
+          "plddt": 97.19
+        },
+        {
+          "chain": "A",
+          "resseq": 159,
+          "resname": "GLY",
+          "plddt": 95.31
+        },
+        {
+          "chain": "A",
+          "resseq": 160,
+          "resname": "LEU",
+          "plddt": 93.69
+        },
+        {
+          "chain": "A",
+          "resseq": 161,
+          "resname": "PRO",
+          "plddt": 87.06
+        },
+        {
+          "chain": "A",
+          "resseq": 162,
+          "resname": "PRO",
+          "plddt": 77.25
+        },
+        {
+          "chain": "A",
+          "resseq": 163,
+          "resname": "ILE",
+          "plddt": 63.44
+        },
+        {
+          "chain": "A",
+          "resseq": 164,
+          "resname": "GLN",
+          "plddt": 55.62
+        },
+        {
+          "chain": "A",
+          "resseq": 165,
+          "resname": "ASN",
+          "plddt": 43.69
+        },
+        {
+          "chain": "A",
+          "resseq": 166,
+          "resname": "THR",
+          "plddt": 51.03
+        },
+        {
+          "chain": "A",
+          "resseq": 167,
+          "resname": "ARG",
+          "plddt": 45.62
+        },
+        {
+          "chain": "A",
+          "resseq": 168,
+          "resname": "ASN",
+          "plddt": 41.03
+        },
+        {
+          "chain": "A",
+          "resseq": 169,
+          "resname": "VAL",
+          "plddt": 43.94
+        },
+        {
+          "chain": "A",
+          "resseq": 170,
+          "resname": "VAL",
+          "plddt": 42.31
+        },
+        {
+          "chain": "A",
+          "resseq": 171,
+          "resname": "PRO",
+          "plddt": 43.16
+        },
+        {
+          "chain": "A",
+          "resseq": 172,
+          "resname": "LEU",
+          "plddt": 45.84
+        },
+        {
+          "chain": "A",
+          "resseq": 173,
+          "resname": "SER",
+          "plddt": 46.44
+        },
+        {
+          "chain": "A",
+          "resseq": 174,
+          "resname": "LEU",
+          "plddt": 52.5
+        },
+        {
+          "chain": "A",
+          "resseq": 175,
+          "resname": "SER",
+          "plddt": 45.0
+        },
+        {
+          "chain": "A",
+          "resseq": 176,
+          "resname": "SER",
+          "plddt": 40.25
+        },
+        {
+          "chain": "A",
+          "resseq": 177,
+          "resname": "ARG",
+          "plddt": 42.91
+        },
+        {
+          "chain": "A",
+          "resseq": 178,
+          "resname": "SER",
+          "plddt": 36.41
+        },
+        {
+          "chain": "A",
+          "resseq": 179,
+          "resname": "ILE",
+          "plddt": 40.81
+        },
+        {
+          "chain": "A",
+          "resseq": 180,
+          "resname": "GLN",
+          "plddt": 31.02
+        }
+      ],
+      "grade": "very_high",
+      "source_pdb": ".ci_artifacts\\colabfold-51932367955\\work\\colabfold-32325041800134P249VP4F\\colabfold\\32325041800134P249VP4F\\32325041800134P249VP4F_unrelaxed_rank_001_alphafold2_multimer_v3_model_1_seed_000.pdb",
+      "motif_anchor": "LDGPYQP (trimmed sequence index 0)",
+      "pTM": 0.854,
+      "gate_passed": true,
+      "gate_source": ".ci_artifacts\\colabfold-51932367955\\work\\colabfold-32325041800134P249VP4F\\colabfold\\32325041800134P249VP4F\\gate.json",
+      "copied_to": "output\\32325041800134P249VP4F\\02_model\\colabfold_model.pdb"
     }
   }
 }

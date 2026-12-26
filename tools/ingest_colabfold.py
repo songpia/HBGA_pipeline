@@ -151,9 +151,19 @@ def main() -> int:
         print("[error] 没有找到 rank_001 模型，检查 artifact 是否下载完整")
         return 2
 
+    prev_models: Dict[str, object] = {}
+    if os.path.exists(args.out):
+        try:
+            with open(args.out, "r", encoding="utf-8") as fh:
+                prev = json.load(fh)
+            if isinstance(prev, dict) and isinstance(prev.get("models"), dict):
+                prev_models = prev["models"]
+        except Exception as exc:  # 旧文件损坏不应阻断本次入库
+            print("[warn] 读取既有 %s 失败，将覆盖写: %s" % (args.out, exc))
+
     payload: Dict[str, object] = {
         "schema": "hbga.colabfold_models/v1",
-        "tool": "ColabFold (alphafold2_ptm)",
+        "tool": "ColabFold 1.5.5（alphafold2_ptm / alphafold2_multimer_v3）",
         "numbering_note": (
             "ColabFold 输出为截短序列 1..N 编号，起点是保守基序 LDGPYQP；"
             "并非 VP4 编号。P14 关闭前 vp4_numbering 一律 provisional。"
@@ -162,12 +172,30 @@ def main() -> int:
         "models": {},
     }
 
+    gates: Dict[str, str] = {}
+    for root in args.artifact_root:
+        if not os.path.isdir(root):
+            continue
+        for gpath in glob.glob(os.path.join(root, "**", "gate.json"), recursive=True):
+            strain = os.path.basename(os.path.dirname(gpath))
+            gates.setdefault(strain, gpath)
+
     rows = []
     for strain, path in sorted(found.items()):
         info = summarize_model(path)
         info["grade"] = grade(info.get("mean_plddt"))
         info["source_pdb"] = path
         info["motif_anchor"] = "LDGPYQP (trimmed sequence index 0)"
+        gate_path = gates.get(strain)
+        if gate_path:
+            try:
+                with open(gate_path, "r", encoding="utf-8") as fh:
+                    gate_data = json.load(fh)
+                info["pTM"] = gate_data.get("pTM")
+                info["gate_passed"] = gate_data.get("usable_as_structure_evidence")
+                info["gate_source"] = gate_path
+            except Exception as exc:
+                print("[warn] 读取 %s 失败: %s" % (gate_path, exc))
         payload["models"][strain] = info
 
         if not args.no_copy and info.get("n_residues"):
@@ -180,6 +208,15 @@ def main() -> int:
 
         rows.append((strain, info))
 
+    # 单次运行只有一个 matrix 命中，若直接覆盖会把其他株的记录丢掉；
+    # 这里把既有 json 里本次未涉及的株并入，保证 analysis/ 是"累计"口径。
+    for strain, info in prev_models.items():
+        if strain in payload["models"]:
+            continue
+        payload["models"][strain] = info
+        rows.append((strain, info))
+    rows.sort(key=lambda item: item[0])
+
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=2)
@@ -187,16 +224,17 @@ def main() -> int:
     lines = [
         "# ColabFold 模型置信度汇总",
         "",
-        "- 工具: ColabFold 1.5.5 / alphafold2_ptm（GitHub Actions ubuntu runner, CPU）",
+        "- 工具: ColabFold 1.5.5（alphafold2_ptm / alphafold2_multimer_v3，GitHub Actions ubuntu runner, CPU）",
+        "- MSA 口径: 单序列 或 自建 MSA（UniProt 同源 + FAMSA 比对，msa_mode=self_msa），不使用公共 MSA 服务器",
         "- 编号口径: 截短序列 1..N（起点 LDGPYQP），**不是 VP4 编号**，P14 关闭前为 provisional",
         "- pLDDT 取自 PDB 的 CA 原子 B-factor 列",
         "",
-        "| 株号 | 残基数 | 平均 pLDDT | 中位 | 最低 | <70 | <50 | 置信等级 |",
-        "|---|---|---|---|---|---|---|---|",
+        "| 株号 | 残基数 | 平均 pLDDT | 中位 | 最低 | <70 | <50 | pTM | 置信等级 |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for strain, info in rows:
         lines.append(
-            "| %s | %s | %s | %s | %s | %s | %s | %s |"
+            "| %s | %s | %s | %s | %s | %s | %s | %s | %s |"
             % (
                 strain,
                 info.get("n_residues", 0),
@@ -205,6 +243,7 @@ def main() -> int:
                 info.get("min_plddt", "-"),
                 info.get("n_below_70", "-"),
                 info.get("n_below_50", "-"),
+                info.get("pTM", "-"),
                 info.get("grade", "unknown"),
             )
         )
