@@ -5,3 +5,4 @@ rdkit>=2023.3.1
 meeko>=0.5
 pdbfixer>=1.0
 pyyaml>=6.0
+gemmi>=0.6.0
