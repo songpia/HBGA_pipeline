@@ -12,9 +12,9 @@ on:
         default: ""
         type: string
       msa_mode:
-        description: "single_sequence（不依赖外部 MSA 服务器）或 mmseqs2_uniref_env"
+        description: "默认 mmseqs2_uniref_env（走 api.colabfold.com，pLDDT 才可能≥70）；无网络时退回 single_sequence"
         required: false
-        default: "single_sequence"
+        default: "mmseqs2_uniref_env"
         type: string
       model_type:
         description: "单体默认 alphafold2_ptm"
@@ -24,12 +24,12 @@ on:
       num_recycle:
         description: "recycle 次数；CPU 上 1-2 可压住时长"
         required: false
-        default: "2"
+        default: "4"
         type: string
       num_models:
         description: "模型数；1 可压住时长"
         required: false
-        default: "1"
+        default: "5"
         type: string
 
 permissions:
@@ -120,6 +120,16 @@ jobs:
             esac
           done
 
+      - name: Preflight MSA server
+        if: steps.gate.outputs.run == 'true' && inputs.msa_mode != 'single_sequence'
+        run: |
+          set -euo pipefail
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 https://api.colabfold.com/ || true)
+          echo "api.colabfold.com http=$code"
+          if [ "$code" = "000" ]; then
+            echo "::warning::MSA 服务器不可达；本次若继续将退化为单序列折叠，pLDDT 不可用"
+          fi
+
       - name: Run ColabFold for ${{ matrix.strain }}
         if: steps.gate.outputs.run == 'true'
         env:
@@ -150,6 +160,15 @@ jobs:
           OUT="output/colabfold/${STRAIN}"
           python -m py_compile tools/colabfold_summary.py
           python tools/colabfold_summary.py --out-dir "$OUT" --strain "$STRAIN"
+
+      - name: Gate check (mean pLDDT >= 70 and pTM >= 0.6)
+        if: always() && steps.gate.outputs.run == 'true'
+        env:
+          STRAIN: ${{ matrix.strain }}
+        run: |
+          set -euo pipefail
+          python -m py_compile tools/colabfold_gate.py
+          python tools/colabfold_gate.py --out-dir "output/colabfold/${STRAIN}" --strain "$STRAIN"
 
       - name: List produced files for ${{ matrix.strain }}
         if: always() && steps.gate.outputs.run == 'true'
