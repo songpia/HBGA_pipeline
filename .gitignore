@@ -35,3 +35,7 @@ scripts/archive/
 .ci_state/
 .ci_logs/
 .ci_artifacts/
+
+# 分析报告成品文档不进版本库（内容含未发表结论，只在本地/交付目录保留）
+analysis/*.docx
+analysis/*.pdf
