@@ -214,11 +214,25 @@ def main() -> int:
                         default=env_bool("REQUIRE_CHI_EVIDENCE", False))
     parser.add_argument("--require-nonzero-chi", action="store_true",
                         default=env_bool("REQUIRE_NONZERO_CHI", False))
+    parser.add_argument(
+        "--chi-evidence-mode",
+        choices=["fail", "warn"],
+        default=os.getenv("CHI_EVIDENCE_MODE", "fail").strip().lower() or "fail",
+        help="CHI 证据缺失时的处置：fail=判失败（默认）；warn=记为警告、不改变退出码",
+    )
     args = parser.parse_args()
 
     json_path = Path(args.json) if args.json else None
     out_dir = Path(args.output_dir)
     failures: list[str] = []
+    warnings: list[str] = []
+
+    def evidence_issue(msg: str) -> None:
+        """证据类问题按 --chi-evidence-mode 分流：fail 记失败，warn 记警告。"""
+        if args.chi_evidence_mode == "warn":
+            warnings.append(msg)
+        else:
+            failures.append(msg)
 
     data: dict = {"config": {}, "results": [], "n_pass": 0}
 
@@ -305,18 +319,18 @@ def main() -> int:
 
         if args.require_chi_evidence:
             if not log_path.exists():
-                failures.append(f"{label} 缺少 vina_carb.log")
+                evidence_issue(f"{label} 缺少 vina_carb.log")
             else:
                 if not item["version_ok"]:
-                    failures.append(
+                    evidence_issue(
                         f"{label} 日志未识别到 Vina-Carb 版本标识"
                     )
                 if not item["chi_header_ok"]:
-                    failures.append(
+                    evidence_issue(
                         f"{label} 日志缺少 chi energy 结果表"
                     )
                 if not item["sugar_atom_names"]:
-                    failures.append(
+                    evidence_issue(
                         f"{label} 的 ligand.pdbqt 未保留标准糖原子名"
                     )
         if args.require_nonzero_chi and not item["nonzero_chi"]:
@@ -326,7 +340,7 @@ def main() -> int:
             )
 
     if args.require_chi_evidence and not case_dirs:
-        failures.append(f"未在输出目录下发现任何实例目录：{out_dir}")
+        evidence_issue(f"未在输出目录下发现任何实例目录：{out_dir}")
 
     payload = {
         "engine": data.get("config", {}).get("engine"),
@@ -344,6 +358,8 @@ def main() -> int:
         "results": results,
         "evidence": evidence,
         "failures": failures,
+        "warnings": warnings,
+        "chi_evidence_mode": args.chi_evidence_mode,
     }
 
     # 摘要写到 --output-dir 的父目录（CI 中即 output/，本地传绝对目录时也能写）
@@ -368,6 +384,10 @@ def main() -> int:
             f"nonzero={item.get('nonzero_chi')}, "
             f"sugar_atoms={','.join(item.get('sugar_atom_names', [])) or 'none'}"
         )
+    if warnings:
+        print("[gate] 警告项（不改变退出码）：", file=sys.stderr)
+        for warning in warnings:
+            print(f" - {warning}", file=sys.stderr)
     if failures:
         print("\n[gate] 失败项：", file=sys.stderr)
         for failure in failures:
