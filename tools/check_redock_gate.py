@@ -235,6 +235,12 @@ def main() -> int:
     args = parser.parse_args()
 
     gate_targets = [t.strip() for t in (args.gate_targets or "").split(",") if t.strip()]
+    if not gate_targets:
+        # 未显式给 --gate-targets 时，回落到本次实际派发的实例列表（ONLY_INSTANCE），
+        # 使闸门范围与“本次指定目标”一致，不被同目录里历史遗留的实例拉偏。
+        gate_targets = [
+            t.strip() for t in os.getenv("ONLY_INSTANCE", "").split(",") if t.strip()
+        ]
     if args.require_gate and args.gate_scope != "off":
         gate_scope = "targets-only" if (args.gate_scope == "targets-only" and gate_targets) else "all"
     else:

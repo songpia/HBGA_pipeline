@@ -225,6 +225,42 @@ def main() -> int:
     n_skipped = sum(1 for r in results if is_skipped(r))
     n_evaluated = len(results) - n_skipped
 
+    # 结论色只对“本次指定的目标实例”判定（判据作用域收窄）。
+    # 指定来源：--only（ONLY_INSTANCE）；未指定时退化为本次全部可判实例。
+    # 意外出现的额外结果仍登记在 results 中，但不参与 n_requested_* 与闸门结论。
+    keys_of = lambda r: {
+        str(r.get("target_id") or "").upper(),
+        str(r.get("pdb") or "").upper(),
+    }
+    if only_set:
+        requested = [r for r in results if keys_of(r) & only_set and not is_skipped(r)]
+        matched_ids = set()
+        for r in requested:
+            matched_ids |= keys_of(r) & only_set
+        missing_requested = sorted(only_set - matched_ids)
+        scope = "only"
+    else:
+        requested = [r for r in results if not is_skipped(r)]
+        missing_requested = []
+        scope = "all"
+    requested_ids = [
+        r.get("target_id") or r.get("pdb") for r in requested
+    ]
+    n_requested = len(requested)
+    n_requested_completed = sum(1 for r in requested if r.get("status") == "completed")
+    n_requested_pass = sum(1 for r in requested if is_pass(r))
+    min_requested_pass = min(3, n_requested) if n_requested else 3
+    if scope == "only" and missing_requested:
+        gate_conclusion = "incomplete"
+    elif n_requested == 0:
+        gate_conclusion = "no_requested_instance"
+    elif n_requested_completed < n_requested:
+        gate_conclusion = "incomplete"
+    elif n_requested_pass >= min_requested_pass:
+        gate_conclusion = "pass"
+    else:
+        gate_conclusion = "fail"
+
     payload = {
         "config": {
             "engine": "vina-carb",
@@ -243,9 +279,14 @@ def main() -> int:
             "rmsd_core_atoms": list(CORE_ATOM_NAMES),
             "contact_cutoff_A": CONTACT_CUTOFF,
             "contact_recovery_min": CONTACT_RECOVERY_MIN,
-            "min_targets_pass": 3,
+            "min_targets_pass": min_requested_pass,
             "matrix": True,
             "target_source": args.config,
+            "gate_scope": scope,
+            "gate_scope_note": (
+                "结论色只对本次指定实例判定：--only 给定则只判其列出的实例，"
+                "意外出现的额外结果只登记、不参与闸门；未给定则判本次全部可判实例。"
+            ),
         },
         "n_targets": len(results),
         "n_evaluated": n_evaluated,
@@ -254,6 +295,13 @@ def main() -> int:
         "n_prepared": n_prepared,
         "n_failed": n_failed,
         "n_pass": n_pass,
+        "n_requested": n_requested,
+        "n_requested_completed": n_requested_completed,
+        "n_requested_pass": n_requested_pass,
+        "min_requested_pass": min_requested_pass,
+        "requested_ids": requested_ids,
+        "requested_missing": missing_requested,
+        "gate_conclusion": gate_conclusion,
         "results": results,
     }
 
