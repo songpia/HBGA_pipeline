@@ -53,13 +53,35 @@ def kind_of(free, d):
     return "始终埋藏" if free < 5.0 else "始终暴露"
 
 
+def build_ref_map(ref_seq: str, model_seq: str):
+    """模型残基序号 -> 326 aa 参考编号（全局比对）；无 --ref 时退化为恒等映射"""
+    from Bio import Align
+    if not ref_seq:
+        return {i: i for i in range(1, len(model_seq) + 1)}
+    al = Align.PairwiseAligner()
+    al.mode = "global"
+    al.open_gap_score = -10
+    al.extend_gap_score = -0.5
+    best = al.align(ref_seq, model_seq)[0]
+    m = {}
+    for (rb, re_), (mb, me_) in zip(best.aligned[0], best.aligned[1]):
+        for k in range(re_ - rb):
+            m[rb + k + 1] = mb + k + 1
+    return m
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--strain", required=True)
     ap.add_argument("--baseline", required=True)
     ap.add_argument("--dst", required=True)
+    ap.add_argument("--ref", help="326 aa 参考序列 fasta（如 L1621_VP7.faa）；给出则按比对映射取位点")
     a = ap.parse_args()
+
+    ref_seq = ""
+    if a.ref and os.path.exists(a.ref):
+        ref_seq = "".join(l.strip() for l in open(a.ref, encoding="utf-8") if not l.startswith(">")).rstrip("*")
 
     cand = sorted(glob.glob(os.path.join(a.out_dir, "*rank_001*.pdb")))
     cand = [c for c in cand if "unrelaxed" in c] or cand
@@ -67,18 +89,21 @@ def main() -> int:
         print(f"no rank_001 pdb in {a.out_dir}")
         return 1
     free, seq = sasa_of(cand[0])
+    ref2model = build_ref_map(ref_seq, seq)
     base = json.load(open(a.baseline, encoding="utf-8"))["rows"]
 
     rows = {}
     for grp, sites in SITES.items():
         for pos in sites:
             key = f"{grp}:{pos}"
-            fs = free.get(pos)
+            mi = ref2model.get(pos)
+            fs = free.get(mi) if mi else None
             b = base.get(key, {})
             c4, c8 = b.get("sasa_closed_4V7Q"), b.get("sasa_closed_8BP8")
             d4 = None if fs is None or c4 is None else round(fs - c4, 1)
             d8 = None if fs is None or c8 is None else round(fs - c8, 1)
             rows[key] = {"aa": b.get("aa", "-"),
+                         "residue_no": int(mi) if mi else None,
                          "sasa_free": None if fs is None else round(fs, 1),
                          "sasa_closed_4V7Q": c4, "sasa_closed_8BP8": c8,
                          "d_4v7q": d4, "d_8bp8": d8,

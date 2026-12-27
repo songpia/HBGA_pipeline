@@ -28,7 +28,7 @@ on:
         default: "3"
         type: string
       strains:
-        description: "逗号分隔株号；留空=三株全跑"
+        description: "逗号分隔株号；留空=全部矩阵株；可用：L1621,GD16-300ds,SC29-187re,R1604,Z1602,JS41-039re,HEN33-314wa,ZJ43-011wa"
         required: false
         default: ""
         type: string
@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        strain: [L1621, GD16-300ds, SC29-187re]
+        strain: [L1621, GD16-300ds, SC29-187re, R1604, Z1602, JS41-039re, HEN33-314wa, ZJ43-011wa]
         mode: [monomer, complex]
 
     steps:
@@ -66,7 +66,14 @@ jobs:
         run: |
           set -euo pipefail
           should_run=true
+          COMPLEX_OK="L1621,GD16-300ds,SC29-187re"
           if [ "$WANT" != "both" ] && [ "$MODE" != "$WANT" ]; then should_run=false; fi
+          if [ "$MODE" = "complex" ]; then
+            case ",$COMPLEX_OK," in
+              *",$STRAIN,"*) ;;
+              *) should_run=false; echo "$STRAIN/complex skipped: 无配对 MSA 输入" ;;
+            esac
+          fi
           if [ -n "$STRAINS" ]; then
             case ",$STRAINS," in
               *",$STRAIN,"*) ;;
@@ -189,6 +196,7 @@ jobs:
           if ls "$OUT"/*rank_001*.pdb >/dev/null 2>&1; then
             python tools/g3_stage2_from_fold.py --out-dir "$OUT" --strain "$STRAIN" \
               --baseline config/modeling/g3vp7/closed_baseline.json \
+              --ref config/modeling/g3vp7/L1621_VP7.faa \
               --dst "output/g3vp7/stage2/${STRAIN}_free_vs_closed.json" || true
           else
             echo "::warning::无 rank_001 PDB，跳过 stage2"
