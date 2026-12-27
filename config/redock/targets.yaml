@@ -157,7 +157,7 @@ targets:
       因 P[4] 核心残基未按本型校准，本目标只作几何/位姿复核，不产出亲和力结论。
 
   # ---- Le b 与 LNFP1 的晶体自重对接（site_3b / site_3a 的配体复现基线）----
-  - id: 7JHZ
+  - id: 7JHZ-F
     pdb: VP8_ref_7JHZ.pdb
     mode: self_dock
     ligand_selection:
@@ -177,7 +177,7 @@ targets:
       P[8]–Le b（LNDFH I 六糖，2.68 Å）；F 链为六糖，E 链为另一套五糖拷贝不纳入。
       用于 site_3b 位点残基集的重对接复现；188 位最近 5.06 Å 超阈，仅作 literature_only。
 
-  - id: 6K2O
+  - id: 6K2O-B
     pdb: VP8_ref_6K2O.pdb
     mode: self_dock
     ligand_selection:
