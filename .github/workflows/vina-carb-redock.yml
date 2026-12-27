@@ -7,10 +7,14 @@ on:
   workflow_dispatch:
     inputs:
       enforce_gate:
-        description: "Fail if RMSD/contact-recovery gate is not met"
+        description: "硬闸门范围：off=只报告 / targets-only=只判本次指定实例 / on=判全部实例"
         required: false
-        default: false
-        type: boolean
+        default: targets-only
+        type: choice
+        options:
+          - off
+          - targets-only
+          - on
       require_nonzero_chi:
         description: "Require nonzero CHI energy evidence (default true: zero-CHI results must not enter conclusion tables)"
         required: false
@@ -193,7 +197,6 @@ jobs:
         run: |
           python tools/check_redock_gate.py \
             --output-dir "output/redock_validation/${{ matrix.instance }}"
-
       - name: Upload ${{ matrix.instance }} artifacts
         if: always() && steps.gate.outputs.run == 'true'
         uses: actions/upload-artifact@v4
@@ -252,7 +255,9 @@ jobs:
 
       - name: Check aggregate gate
         env:
-          REQUIRE_GATE: ${{ github.event_name == 'workflow_dispatch' && inputs.enforce_gate || 'false' }}
+          REQUIRE_GATE: ${{ github.event_name == 'workflow_dispatch' && inputs.enforce_gate != 'off' || 'false' }}
+          GATE_SCOPE: ${{ github.event_name == 'workflow_dispatch' && (inputs.enforce_gate == 'on' && 'all' || (inputs.enforce_gate == 'targets-only' && 'targets-only' || 'off')) || 'targets-only' }}
+          GATE_TARGETS: ${{ github.event_name == 'workflow_dispatch' && inputs.only_pdb || '' }}
           REQUIRE_CHI_EVIDENCE: "true"
           # 证据类问题（某实例缺 vina_carb.log / 糖原子名）默认只记警告，
           # 不再让整条合并 job 变红；要恢复硬判据把这里改成 fail。

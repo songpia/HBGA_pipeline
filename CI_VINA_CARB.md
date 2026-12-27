@@ -190,3 +190,23 @@ python tools/check_redock_gate.py --json output/ensemble/redock_validation.json 
 
 `--only/ONLY_INSTANCE` 过滤掉的实例在合并时记为 `status=skipped`，不计入 `n_pass/n_total`
 分母，避免小范围探针被"未运行的实例"判失败。
+
+## 硬闸门范围（gate_scope）：默认只判本次指定实例
+
+`vina-carb-redock.yml` 的 `enforce_gate` 输入已由布尔值改为三态字符串，默认 `targets-only`：
+
+| 取值 | 含义 | 适用场景 |
+| --- | --- | --- |
+| `off` | 只报告，不改退出码 | 探针轮、排障轮、只看数值 |
+| `targets-only`（默认） | 只对 `only_pdb` 里点名的实例判 RMSD/接触回收 | 单点复核（如 `BLIND01_CORE2,BLIND05_CORE2`） |
+| `on` | 判本次全部已运行实例 | 整批放行验收 |
+
+`tools/check_redock_gate.py` 新增两个参数/环境变量：`--gate-scope`（`GATE_SCOPE`）与 `--gate-targets`（`GATE_TARGETS`）。
+判定口径：
+
+- `targets-only` 时，只取 `target_id` 或 `pdb` 命中 `gate_targets` 的行，`min_pass` 取该范围实例数（范围内实例必须全部通过）；点名的实例若在合并结果里缺席，直接记一条失败“闸门范围内实例未出现在结果中”。
+- `on` 时退化为旧的整批判定，`min_pass = min(--min-pass, 已判实例数)`。
+- `off` 时不做任何硬判，只输出 `n_pass/n_total` 供阅。
+- 合并 JSON 与报告里新增 `gate_scope`、`gate_targets` 字段，日志首行打印 `[gate] scope=... targets=[...]`，因此“结论色”为什么红/绿可以直接从日志与 JSON 复现。
+
+这样修的原因：此前 `only_pdb` 只让指定实例真正跑，但合并后的闸门仍按整批 matrix 判，未跑或本就不达标的其余实例把结论拖成 failure；现在闸门范围与“实际请求的实例”对齐，红色只代表被点名的实例没达标。
