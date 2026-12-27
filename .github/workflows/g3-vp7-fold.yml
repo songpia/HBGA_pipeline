@@ -42,7 +42,9 @@ permissions:
   contents: read
 
 env:
-  COLABFOLD_SPEC: "colabfold[alphafold]==1.5.5"
+  # 1.6.3 才能正确解析本仓库的 paired-MSA（1.5.5 的 unserialize_msa 会在多链 a3m 上 IndexError）
+  COLABFOLD_SPEC: "colabfold[alphafold]==1.6.3"
+  JAX_VER: "0.10.2"
 
 jobs:
   fold:
@@ -91,7 +93,7 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: "3.11"
 
       - name: Detect accelerator
         id: acc
@@ -111,7 +113,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/colabfold
-          key: colabfold-params-1.5.5-${{ runner.os }}-${{ steps.acc.outputs.gpu }}-v1
+          key: colabfold-params-1.6.3-${{ runner.os }}-${{ steps.acc.outputs.gpu }}-v1
 
       - name: Install ColabFold
         if: steps.gate.outputs.run == 'true'
@@ -119,13 +121,12 @@ jobs:
           set -euo pipefail
           python -m pip install --upgrade pip setuptools wheel
           python -m pip install "$COLABFOLD_SPEC"
-          # 1.5.5 与新版 jax 不兼容（jax>=0.4.35 删了 jax.linear_util），numpy 必须 <2
-          python -m pip install "numpy==1.26.4" "jax==0.4.23" "jaxlib==0.4.23"
+          # 与本机验证过的组合保持一致（colabfold 1.6.3 + jax 0.10.2 + numpy>=2）
+          python -m pip install "jax==$JAX_VER" "jaxlib==$JAX_VER" "numpy>=2.0"
           if [ "${{ steps.acc.outputs.gpu }}" = "true" ]; then
-            python -m pip install --upgrade "jax[cuda12_pip]==0.4.23" || \
-              python -m pip install --upgrade "jax[cuda11_pip]==0.4.23"
+            python -m pip install --upgrade "jax[cuda12]==$JAX_VER"
           fi
-          python -c "import numpy, jax, jax.linear_util; print('numpy', numpy.__version__, '| jax', jax.__version__); print('devices', jax.devices())"
+          python -c "import numpy, jax; print('numpy', numpy.__version__, '| jax', jax.__version__); print('devices', jax.devices())"
           colabfold_batch --help > /dev/null
 
       - name: Verify inputs
