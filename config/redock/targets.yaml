@@ -156,6 +156,87 @@ targets:
       BLIND05（G2P[4]）ColabFold 预测受体 + 由 6K2N 迁移的 core-2 三糖（模板一致率 82.5%、Cα RMSD 0.58 Å）。
       因 P[4] 核心残基未按本型校准，本目标只作几何/位姿复核，不产出亲和力结论。
 
+  # ---- Le b 与 LNFP1 的晶体自重对接（site_3b / site_3a 的配体复现基线）----
+  - id: 7JHZ
+    pdb: VP8_ref_7JHZ.pdb
+    mode: self_dock
+    ligand_selection:
+      chains: [F]
+      resnames: [BGC, GAL, NAG, FUC]
+      resseq_ranges:
+        - [1, 6]
+      exclude_resnames: [GOL, HOH, WAT]
+    receptor:
+      chain_rule: glycan_contacting
+      contact_cutoff: 4.5
+    site:
+      name: site_3b
+      residues: [152, 154, 155, 156, 158, 177, 178, 179, 182, 184, 186, 187]
+      numbering_offset: 63
+    note: >-
+      P[8]–Le b（LNDFH I 六糖，2.68 Å）；F 链为六糖，E 链为另一套五糖拷贝不纳入。
+      用于 site_3b 位点残基集的重对接复现；188 位最近 5.06 Å 超阈，仅作 literature_only。
+
+  - id: 6K2O
+    pdb: VP8_ref_6K2O.pdb
+    mode: self_dock
+    ligand_selection:
+      chains: [B]
+      resnames: [GAL, NAG, FUC]
+      resseq_ranges:
+        - [1, 4]
+      exclude_resnames: [GOL, HOH, WAT, NA]
+    receptor:
+      chain_rule: explicit
+      chain: A
+      contact_cutoff: 4.5
+    site:
+      name: site_3a
+      residues: [81, 167, 169, 170, 172, 174, 184, 185, 209, 212, 216]
+      numbering_offset: 63
+    note: >-
+      P[8]–LNFP1（GAL-NAG-GAL-FUC 四糖，2.296 Å）；A 链为受体（含 NA 205 需排除）。
+      用于 site_3a 位点残基集的重对接复现；配体端基不完整，只作几何复现。
+
+  # ---- BLIND03（P[6]）侧链冲突的两种受体状态：刚性搬入 vs 侧链松弛后 ----
+  - id: BLIND03_CORE2
+    pdb: VP8_pred_BLIND03_core2.pdb
+    mode: predict
+    ligand_selection:
+      chains: [G]
+      resnames: [A2G, GAL, NAG]
+      resseq_ranges:
+        - [1, 3]
+      exclude_resnames: [HOH, GOL]
+    receptor:
+      chain_rule: explicit
+      chain: A
+      contact_cutoff: 4.5
+    docking:
+      seeds: [20261224, 20261225]
+    note: >-
+      BLIND03（G4P[6]）预测受体 + 由 6K2N 刚性迁移的 core-2 三糖（Cα 叠合 RMSD 0.69 Å）。
+      该状态保留模板侧链原样，复现出 8 处重原子冲突（最小 0.65 Å）。
+
+  - id: BLIND03_CORE2_RELAXED
+    pdb: VP8_pred_BLIND03_core2_relaxed.pdb
+    mode: predict
+    ligand_selection:
+      chains: [G]
+      resnames: [A2G, GAL, NAG]
+      resseq_ranges:
+        - [1, 3]
+      exclude_resnames: [HOH, GOL]
+    receptor:
+      chain_rule: explicit
+      chain: A
+      contact_cutoff: 4.5
+    docking:
+      seeds: [20261224, 20261225]
+    note: >-
+      同上，但冲突侧链（Y145、R184）已做几何松弛（最大位移 2.83 Å、冲突降为 0、接触 7/7 保持）。
+      两状态并列即为“刚体受体 + 刚性配体”与“侧链先行解冲突”的对照，等价于柔性侧链对接的可行近似。
+
   # 新序列预测模式示例：
   # - id: NEW_SEQUENCE
   #   pdb: VP8_ref_NEW.pdb
