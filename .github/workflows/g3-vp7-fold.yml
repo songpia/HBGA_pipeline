@@ -68,7 +68,7 @@ jobs:
         run: |
           set -euo pipefail
           should_run=true
-          COMPLEX_OK="L1621,GD16-300ds,SC29-187re"
+          COMPLEX_OK="L1621,GD16-300ds,SC29-187re,R1604,Z1602,JS41-039re,HEN33-314wa,ZJ43-011wa"
           TRIMER_OK="L1621"
           if [ "$WANT" != "both" ] && [ "$MODE" != "$WANT" ]; then should_run=false; fi
           if [ "$WANT" = "both" ] && [ "$MODE" = "trimer-complex" ]; then should_run=false; fi
