@@ -12,11 +12,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "monomer=只跑逐株 VP7 单体；complex=只跑 VP7 N 端域–CLDN3 EC1；both=两条都跑"
+        description: "monomer=逐株 VP7 单体；complex=VP7 N 端域–CLDN3 EC1；trimer-complex=VP7 三聚体(3 链)+CLDN3 EC1；both=monomer+complex"
         required: false
         default: "both"
         type: choice
-        options: [monomer, complex, both]
+        options: [monomer, complex, trimer-complex, both]
       num_recycle:
         description: "recycle 次数（GPU 建议 6；CPU runner 建议 3，否则超 6 小时硬上限）"
         required: false
@@ -55,7 +55,7 @@ jobs:
       fail-fast: false
       matrix:
         strain: [L1621, GD16-300ds, SC29-187re, R1604, Z1602, JS41-039re, HEN33-314wa, ZJ43-011wa]
-        mode: [monomer, complex]
+        mode: [monomer, complex, trimer-complex]
 
     steps:
       - name: Decide whether this combination should run
@@ -69,11 +69,19 @@ jobs:
           set -euo pipefail
           should_run=true
           COMPLEX_OK="L1621,GD16-300ds,SC29-187re"
+          TRIMER_OK="L1621"
           if [ "$WANT" != "both" ] && [ "$MODE" != "$WANT" ]; then should_run=false; fi
+          if [ "$WANT" = "both" ] && [ "$MODE" = "trimer-complex" ]; then should_run=false; fi
           if [ "$MODE" = "complex" ]; then
             case ",$COMPLEX_OK," in
               *",$STRAIN,"*) ;;
               *) should_run=false; echo "$STRAIN/complex skipped: 无配对 MSA 输入" ;;
+            esac
+          fi
+          if [ "$MODE" = "trimer-complex" ]; then
+            case ",$TRIMER_OK," in
+              *",$STRAIN,"*) ;;
+              *) should_run=false; echo "$STRAIN/trimer-complex skipped: 无四链 a3m 输入" ;;
             esac
           fi
           if [ -n "$STRAINS" ]; then
@@ -139,6 +147,9 @@ jobs:
           if [ "$MODE" = "complex" ]; then
             IN="config/modeling/g3vp7/msa/${STRAIN}_cldn3.a3m"
             MODEL="alphafold2_multimer_v3"
+          elif [ "$MODE" = "trimer-complex" ]; then
+            IN="config/modeling/g3vp7/msa/${STRAIN}_trimer_cldn3.a3m"
+            MODEL="alphafold2_multimer_v3"
           else
             IN="config/modeling/g3vp7/msa/${STRAIN}.a3m"
             MODEL="alphafold2_ptm"
@@ -160,6 +171,10 @@ jobs:
             IN="config/modeling/g3vp7/msa/${STRAIN}_cldn3.a3m"
             MODEL="alphafold2_multimer_v3"
             OUT="output/g3vp7/${STRAIN}_cldn3"
+          elif [ "$MODE" = "trimer-complex" ]; then
+            IN="config/modeling/g3vp7/msa/${STRAIN}_trimer_cldn3.a3m"
+            MODEL="alphafold2_multimer_v3"
+            OUT="output/g3vp7/${STRAIN}_trimer_cldn3"
           else
             IN="config/modeling/g3vp7/msa/${STRAIN}.a3m"
             MODEL="alphafold2_ptm"
@@ -184,7 +199,7 @@ jobs:
           MODE: ${{ matrix.mode }}
         run: |
           set -euo pipefail
-          if [ "$MODE" = "complex" ]; then OUT="output/g3vp7/${STRAIN}_cldn3"; else OUT="output/g3vp7/${STRAIN}"; fi
+          if [ "$MODE" = "complex" ]; then OUT="output/g3vp7/${STRAIN}_cldn3"; elif [ "$MODE" = "trimer-complex" ]; then OUT="output/g3vp7/${STRAIN}_trimer_cldn3"; else OUT="output/g3vp7/${STRAIN}"; fi
           python tools/g3_fold_gate.py --out-dir "$OUT" --strain "$STRAIN" --mode "$MODE" || true
 
       - name: Stage 2 free-vs-closed (monomer only)
@@ -211,6 +226,7 @@ jobs:
           path: |
             output/g3vp7/${{ matrix.strain }}
             output/g3vp7/${{ matrix.strain }}_cldn3
+            output/g3vp7/${{ matrix.strain }}_trimer_cldn3
             output/g3vp7/stage2
           if-no-files-found: warn
           retention-days: 30

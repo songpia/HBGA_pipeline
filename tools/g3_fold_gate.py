@@ -25,7 +25,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--strain", required=True)
-    ap.add_argument("--mode", default="monomer", choices=["monomer", "complex"])
+    ap.add_argument("--mode", default="monomer", choices=["monomer", "complex", "trimer-complex"])
     a = ap.parse_args()
 
     sc = sorted(glob.glob(os.path.join(a.out_dir, "*scores*rank_001*.json")))
@@ -47,7 +47,7 @@ def main() -> int:
         arr = np.array(pae, dtype=float)
         pae_mean, pae_max = float(arr.mean()), float(arr.max())
 
-    if a.mode == "complex":
+    if a.mode in ("complex", "trimer-complex"):
         ok = bool(plddt and plddt > 70 and (pae_mean is not None and pae_mean < 8) and (iptm or 0) >= 0.6)
         crit = "pLDDT>70 且 PAE均值<8 且 ipTM>=0.6"
     else:
