@@ -44,7 +44,9 @@
       "361": "A",
       "362": "N"
     },
-    "usage": "只可用于“位点是否保守”的定性核对；不得用于对接盒定义、不得据此断言糖结合能力"
+    "usage": "只可用于“位点是否保守”的定性核对；不得用于对接盒定义、不得据此断言糖结合能力",
+    "anchor_conclusion": "两锚点均不守恒：R 与 D 两处锚定残基在 GI.1 上均未保持（identity 40.21%，n_identical=0/6），因此 GI.1 的 site_1 不能按 GII.4 位点迁移直接使用，须按 GI 独立界面处理。",
+    "conclusion_source": "盲测补充报告（位点基线与 Vina-Carb 复核，勘误版）第九章；晶体旁证见 GII.9／GII.23／GII.27／GVIII／GX 的 P 域晶体"
   },
   "GII.3": {
     "target": "VP1 P 域（全长编号；本地编号 = 全长 − 224）",
@@ -91,7 +93,9 @@
       "385": "D",
       "386": "D"
     },
-    "usage": "只可用于“位点是否保守”的定性核对；不得用于对接盒定义、不得据此断言糖结合能力"
+    "usage": "只可用于“位点是否保守”的定性核对；不得用于对接盒定义、不得据此断言糖结合能力",
+    "anchor_conclusion": "两锚点守恒：R 与 D 两处锚定残基在 GII.3 上均保持（identity 57.53%，n_identical=4/6），可与 GII.4 位点作定性对照。",
+    "conclusion_source": "盲测补充报告（位点基线与 Vina-Carb 复核，勘误版）第九章；晶体旁证见 GII.9／GII.23／GII.27／GVIII／GX 的 P 域晶体"
   },
   "GIX": {
     "target": "VP1 P 域（全长编号；本地编号 = 全长 − 224）",
@@ -138,6 +142,27 @@
       "386": "T",
       "387": "D"
     },
-    "usage": "只可用于“位点是否保守”的定性核对；不得用于对接盒定义、不得据此断言糖结合能力"
+    "usage": "只可用于“位点是否保守”的定性核对；不得用于对接盒定义、不得据此断言糖结合能力",
+    "anchor_conclusion": "两锚点守恒：R 与 D 两处锚定残基在 GIX 上均保持（identity 48.12%，n_identical=4/6）；GX 晶体复现 367 位 D 替代，作为位点退化判据的旁证。",
+    "conclusion_source": "盲测补充报告（位点基线与 Vina-Carb 复核，勘误版）第九章；晶体旁证见 GII.9／GII.23／GII.27／GVIII／GX 的 P 域晶体"
+  },
+  "GII.27": {
+    "target": "VP1 P 域（全长编号；本地编号 = 全长 − 224）",
+    "site": "site_1",
+    "state": "anchor_resolved_by_structure_proximity",
+    "source_template": "2OBS（GII.4 VA387 + A 型三糖）",
+    "method": "序列比对 + 结构就近指派（D 锚点取空间最近的 Asp），非晶体学确认",
+    "requires_crystal": true,
+    "anchor_residue": {
+      "R": 355,
+      "D": 384
+    },
+    "anchor_conclusion": "D 锚点经结构就近指派定为 384 位 D，与文献 R355／D384 口径一致；此前按序列比对把该位点回溯为 381 位 T 是比对回溯偏移所致，已纠正。",
+    "literature": "R355／D384",
+    "conclusion_source": "盲测补充报告（位点基线与 Vina-Carb 复核，勘误版）第九章；晶体旁证见 GII.9／GII.23／GII.27／GVIII／GX 的 P 域晶体"
+  },
+  "_meta": {
+    "updated": "2026-12-27",
+    "change": "按补充册第九章的回填要求，把 GII.3／GIX 两锚点守恒、GI.1 两锚点均不守恒、GII.27 D384 的结论写入备注字段，使配置与报告一致。"
   }
 }
