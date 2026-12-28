@@ -210,6 +210,18 @@ def main() -> int:
     parser.add_argument("--min-pass", type=int, default=3)
     parser.add_argument("--require-gate", action="store_true",
                         default=env_bool("REQUIRE_GATE", False))
+    parser.add_argument(
+        "--gate-scope",
+        choices=["off", "targets-only", "all"],
+        default=os.getenv("GATE_SCOPE", "targets-only").strip().lower() or "targets-only",
+        help="硬闸门判定范围：off=只报告；targets-only=只判 --gate-targets 指定实例"
+             "（默认，未给 targets 时退化为 all）；all=判本次全部实例",
+    )
+    parser.add_argument(
+        "--gate-targets",
+        default=os.getenv("GATE_TARGETS", ""),
+        help="逗号分隔的目标实例 id 或 PDB，如 BLIND01_CORE2,BLIND05_CORE2",
+    )
     parser.add_argument("--require-chi-evidence", action="store_true",
                         default=env_bool("REQUIRE_CHI_EVIDENCE", False))
     parser.add_argument("--require-nonzero-chi", action="store_true",
@@ -221,6 +233,13 @@ def main() -> int:
         help="CHI 证据缺失时的处置：fail=判失败（默认）；warn=记为警告、不改变退出码",
     )
     args = parser.parse_args()
+
+    gate_targets = [t.strip() for t in (args.gate_targets or "").split(",") if t.strip()]
+    if args.require_gate and args.gate_scope != "off":
+        gate_scope = "targets-only" if (args.gate_scope == "targets-only" and gate_targets) else "all"
+    else:
+        gate_scope = "off"
+    print(f"[gate] scope={gate_scope} targets={gate_targets or ['*']}")
 
     json_path = Path(args.json) if args.json else None
     out_dir = Path(args.output_dir)
@@ -268,12 +287,32 @@ def main() -> int:
     n_total = len(evaluated)
     min_pass = min(args.min_pass, n_total) if n_total else args.min_pass
 
-    if args.require_gate:
+    if gate_scope != "off":
+        if gate_scope == "targets-only":
+            def _hit(row):
+                keys = {str(row.get("target_id") or ""), str(row.get("pdb") or "")}
+                return any(t in keys for t in gate_targets)
+
+            considered = [row for row in evaluated if _hit(row)]
+            missing = [t for t in gate_targets
+                       if not any(t in {str(row.get("target_id") or ""), str(row.get("pdb") or "")}
+                                  for row in evaluated)]
+            if missing:
+                failures.append(f"闸门范围内实例未出现在结果中：{', '.join(missing)}")
+            min_pass = len(considered)
+            if not considered:
+                failures.append("闸门范围内没有任何可判实例")
+        else:
+            considered = evaluated
+            min_pass = min(args.min_pass, n_total) if n_total else args.min_pass
+
+        print(f"[gate] 判定实例 {len(considered)} 个，要求通过 {min_pass} 个")
+        n_pass = sum(1 for row in considered if row.get("rmsd_pass") and row.get("contact_pass"))
         if n_pass < min_pass:
             failures.append(
-                f"通过靶标 {n_pass}/{n_total}，少于要求的 {min_pass}"
+                f"通过靶标 {n_pass}/{len(considered)}（scope={gate_scope}），少于要求的 {min_pass}"
             )
-        for row in evaluated:
+        for row in considered:
             pdb = row.get("pdb", "?")
             name = f"{row.get('target_id') or pdb}/{row['ligand_chain']}" if row.get("ligand_chain") else pdb
             if row.get("error"):
@@ -288,6 +327,8 @@ def main() -> int:
                 failures.append(
                     f"{name} 接触回收未过：{row.get('contact_recovery')}"
                 )
+    else:
+        n_pass = sum(1 for row in evaluated if row.get("rmsd_pass") and row.get("contact_pass"))
 
     evidence = []
     case_dirs = find_case_dirs(out_dir)
@@ -352,7 +393,9 @@ def main() -> int:
         "n_total": n_total,
         "n_skipped": len(skipped),
         "min_pass": min_pass,
-        "require_gate": args.require_gate,
+        "require_gate": gate_scope != "off",
+        "gate_scope": gate_scope,
+        "gate_targets": gate_targets,
         "require_chi_evidence": args.require_chi_evidence,
         "require_nonzero_chi": args.require_nonzero_chi,
         "results": results,

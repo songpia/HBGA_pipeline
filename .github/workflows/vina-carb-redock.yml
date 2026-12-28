@@ -1,4 +1,4 @@
-﻿name: Vina-Carb redock validation
+name: Vina-Carb redock validation
 
 on:
   # 只在手动/本地脚本（tools/run_redock_ci.ps1）触发时运行。
@@ -7,14 +7,18 @@ on:
   workflow_dispatch:
     inputs:
       enforce_gate:
-        description: "Fail if RMSD/contact-recovery gate is not met"
+        description: "硬闸门范围：off=只报告 / targets-only=只判本次指定实例 / on=判全部实例"
         required: false
-        default: false
-        type: boolean
+        default: targets-only
+        type: choice
+        options:
+          - off
+          - targets-only
+          - on
       require_nonzero_chi:
-        description: "Require nonzero CHI energy evidence"
+        description: "Require nonzero CHI energy evidence (default true: zero-CHI results must not enter conclusion tables)"
         required: false
-        default: false
+        default: true
         type: boolean
       only_pdb:
         description: "Run only one instance, e.g. 6K2N-G / 5CB7; leave empty for all"
@@ -36,19 +40,63 @@ on:
         required: false
         default: ""
         type: string
+      probe_target:
+        description: "Only run the CHI diagnostic for one target id, e.g. BLIND01_CORE2; leave empty to skip"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
 
 jobs:
+  probe:
+    name: CHI probe ${{ inputs.probe_target }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.probe_target != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y openbabel
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-ci.txt
+      - name: Setup Vina-Carb
+        run: |
+          source tools/setup_vina_carb.sh
+      - name: Run CHI probe
+        run: |
+          set -euo pipefail
+          source tools/setup_vina_carb.sh
+          echo "VINA_CARB=$VINA_CARB"
+          python tools/chi_probe.py --target "${{ inputs.probe_target }}"
+      - name: Upload probe output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chi-probe-${{ inputs.probe_target }}
+          path: output/chi_probe
+          if-no-files-found: warn
+          retention-days: 30
+
   redock:
     name: redock ${{ matrix.instance }}
+    if: ${{ inputs.probe_target == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     strategy:
       fail-fast: false
       matrix:
-        instance: [6K2N-G, 6K2N-H, 5CB7, 4DRV, 4DS0]
+        instance: [6K2N-G, 6K2N-H, 5CB7, 4DRV, 4DS0, BLIND01_CORE2, BLIND05_CORE2]
 
     steps:
       - name: Decide whether this instance should run
@@ -149,7 +197,6 @@ jobs:
         run: |
           python tools/check_redock_gate.py \
             --output-dir "output/redock_validation/${{ matrix.instance }}"
-
       - name: Upload ${{ matrix.instance }} artifacts
         if: always() && steps.gate.outputs.run == 'true'
         uses: actions/upload-artifact@v4
@@ -208,7 +255,9 @@ jobs:
 
       - name: Check aggregate gate
         env:
-          REQUIRE_GATE: ${{ github.event_name == 'workflow_dispatch' && inputs.enforce_gate || 'false' }}
+          REQUIRE_GATE: ${{ github.event_name == 'workflow_dispatch' && inputs.enforce_gate != 'off' || 'false' }}
+          GATE_SCOPE: ${{ github.event_name == 'workflow_dispatch' && (inputs.enforce_gate == 'on' && 'all' || (inputs.enforce_gate == 'targets-only' && 'targets-only' || 'off')) || 'targets-only' }}
+          GATE_TARGETS: ${{ github.event_name == 'workflow_dispatch' && inputs.only_pdb || '' }}
           REQUIRE_CHI_EVIDENCE: "true"
           # 证据类问题（某实例缺 vina_carb.log / 糖原子名）默认只记警告，
           # 不再让整条合并 job 变红；要恢复硬判据把这里改成 fail。
