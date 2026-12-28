@@ -208,9 +208,14 @@ def main() -> int:
         seen.add(key)
 
     def is_pass(r: dict) -> bool:
+        # predict 模式（预测受体 + 迁移配体）按协议不产出 RMSD/接触回收指标，
+        # status 写 predicted；若仍按 rmsd_pass/contact_pass 判，则永远不可能通过，
+        # 会把“必须 2/2 通过”的闸门分母变成死结。
+        # CHI 非零证据仍由 check_redock_gate.py 的 evidence 段独立硬判，此处不放宽。
+        if r.get("mode") == "predict":
+            return r.get("status") == "predicted" and not _is_error_item(r)
         return (
-            r.get("mode") != "predict"
-            and not _is_error_item(r)
+            not _is_error_item(r)
             and r.get("rmsd_pass") is True
             and r.get("contact_pass") is True
         )
@@ -220,6 +225,7 @@ def main() -> int:
 
     n_pass = sum(1 for r in results if is_pass(r))
     n_completed = sum(1 for r in results if r.get("status") == "completed")
+    n_predicted = sum(1 for r in results if r.get("status") == "predicted")
     n_failed = sum(1 for r in results if _is_error_item(r))
     n_prepared = sum(1 for r in results if r.get("status") == "prepared")
     n_skipped = sum(1 for r in results if is_skipped(r))
@@ -292,6 +298,7 @@ def main() -> int:
         "n_evaluated": n_evaluated,
         "n_skipped": n_skipped,
         "n_completed": n_completed,
+        "n_predicted": n_predicted,
         "n_prepared": n_prepared,
         "n_failed": n_failed,
         "n_pass": n_pass,
@@ -313,7 +320,7 @@ def main() -> int:
     )
     print(
         f"Merged {len(results)} target results; "
-        f"completed={n_completed}, prepared={n_prepared}, "
+        f"completed={n_completed}, predicted={n_predicted}, prepared={n_prepared}, "
         f"failed={n_failed}, n_pass={n_pass}; wrote {output}"
     )
     return 0

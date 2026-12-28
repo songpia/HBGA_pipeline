@@ -286,10 +286,21 @@ def main() -> int:
     def _skipped(row):
         return row.get("status") == "skipped" or row.get("skipped") is True
 
+    def _pass(row):
+        """实例级通过判定，与 merge_redock_results.py::is_pass 保持同一口径。
+
+        predict 模式（预测受体 + 迁移配体）按协议不产出 RMSD/接触回收，
+        result.json 记 status=predicted；若按 rmsd_pass/contact_pass 判则永不通过。
+        CHI 非零证据仍由下面 evidence 段的 REQUIRE_NONZERO_CHI 独立硬判。
+        """
+        if row.get("mode") == "predict":
+            return row.get("status") == "predicted" and not row.get("error")
+        return bool(row.get("rmsd_pass")) and bool(row.get("contact_pass"))
+
     evaluated = [row for row in results if not _skipped(row)]
     skipped = [row for row in results if _skipped(row)]
     n_pass = int(data.get("n_pass", 0))
-    n_pass = sum(1 for row in evaluated if row.get("rmsd_pass") and row.get("contact_pass"))
+    n_pass = sum(1 for row in evaluated if _pass(row))
     n_total = len(evaluated)
     min_pass = min(args.min_pass, n_total) if n_total else args.min_pass
 
@@ -313,7 +324,7 @@ def main() -> int:
             min_pass = min(args.min_pass, n_total) if n_total else args.min_pass
 
         print(f"[gate] 判定实例 {len(considered)} 个，要求通过 {min_pass} 个")
-        n_pass = sum(1 for row in considered if row.get("rmsd_pass") and row.get("contact_pass"))
+        n_pass = sum(1 for row in considered if _pass(row))
         if n_pass < min_pass:
             failures.append(
                 f"通过靶标 {n_pass}/{len(considered)}（scope={gate_scope}），少于要求的 {min_pass}"
@@ -323,6 +334,14 @@ def main() -> int:
             name = f"{row.get('target_id') or pdb}/{row['ligand_chain']}" if row.get("ligand_chain") else pdb
             if row.get("error"):
                 failures.append(f"{name} 运行失败：{row['error']}")
+                continue
+            if _pass(row):
+                continue
+            if row.get("mode") == "predict":
+                failures.append(
+                    f"{name} predict 实例未完成：status={row.get('status')} "
+                    "（predict 模式只认运行完成 + CHI 非零证据，不产出 RMSD/接触回收）"
+                )
                 continue
             if not row.get("rmsd_pass"):
                 failures.append(
@@ -334,7 +353,7 @@ def main() -> int:
                     f"{name} 接触回收未过：{row.get('contact_recovery')}"
                 )
     else:
-        n_pass = sum(1 for row in evaluated if row.get("rmsd_pass") and row.get("contact_pass"))
+        n_pass = sum(1 for row in evaluated if _pass(row))
 
     evidence = []
     case_dirs = find_case_dirs(out_dir)
