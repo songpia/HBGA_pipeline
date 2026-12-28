@@ -9,12 +9,15 @@ on:
       enforce_gate:
         description: "硬闸门范围：off=只报告 / targets-only=只判本次指定实例 / on=判全部实例"
         required: false
-        default: targets-only
+        # 注意：YAML 1.1 把裸 off/on 解析成布尔 false/true，
+        # 会让 choice 选项注册失败、dispatch 报 422 "not in the list of allowed values"。
+        # 三项必须加引号，保持字符串。
+        default: "targets-only"
         type: choice
         options:
-          - off
-          - targets-only
-          - on
+          - "off"
+          - "targets-only"
+          - "on"
       require_nonzero_chi:
         description: "Require nonzero CHI energy evidence (default true: zero-CHI results must not enter conclusion tables)"
         required: false
