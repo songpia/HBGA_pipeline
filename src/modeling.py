@@ -13,6 +13,19 @@ from pathlib import Path
 from common import module_available
 
 
+def _detect_source(pdb_path):
+    """预置结构的来源判定。
+
+    若同目录带 ColabFold 的 scores json（*scores_rank_001*.json），说明该模型是
+    本地 ColabFold 折叠产物，来源记为 colabfold，从而启用 pLDDT 准入闸门；
+    否则记为 provided（人工提供/晶体结构）。
+    """
+    d = os.path.dirname(pdb_path)
+    if glob.glob(os.path.join(d, "*scores_rank_001*.json")):
+        return "colabfold"
+    return "provided"
+
+
 def _find_existing_structure(output_root, sample_id):
     """在 output/{id}/02_model/ 下查找已有 PDB/CIF。返回路径或 None。"""
     d = Path(output_root) / sample_id / "02_model"
@@ -223,7 +236,7 @@ def run_modeling(sample, cfg):
                             cfg["tools"]["modeller"])
         source = "modeller" if pdb else "none"
     elif pdb is not None:
-        source = "provided"
+        source = _detect_source(pdb)
 
     if pdb is None or not os.path.exists(pdb):
         result["reason"] = result["reason"] or "无可用结构（未提供 PDB/CIF 且外部建模工具不可用）"
