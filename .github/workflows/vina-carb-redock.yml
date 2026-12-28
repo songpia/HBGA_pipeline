@@ -96,11 +96,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-<<<<<<< HEAD
-        instance: [6K2N-G, 6K2N-H, 5CB7, 4DRV, 4DS0, BLIND01_CORE2, BLIND05_CORE2]
-=======
         instance: [6K2N-G, 6K2N-H, 5CB7, 4DRV, 4DS0, BLIND01_CORE2, BLIND05_CORE2, 7JHZ-F, 6K2O-B, BLIND03_CORE2, BLIND03_CORE2_RELAXED]
->>>>>>> fc77e8eb3f4a5a45a358c7d4d729ffe68d64eb7f
 
     steps:
       - name: Decide whether this instance should run
