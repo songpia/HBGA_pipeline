@@ -24,8 +24,17 @@ param(
     # 留空=全部五个实例；可写 4DS0 或 6K2N-G,5CB7 这样的逗号列表
     [string]$Only = '',
 
+    # 硬闸门范围（对应 yaml 的 choice 输入）：off=只报告 / targets-only=只判本次指定实例（默认）/ on=判全部实例
+    # 注意：以前写成 [switch]，实际会传 'true'/'false'，不在 choice 选项里，dispatch 必被 422 拒绝。
+    [ValidateSet('off', 'targets-only', 'on')]
+    [string]$GateScope = 'targets-only',
+
+    # 兼容旧调用：-EnforceGate 等价于 -GateScope targets-only
     [switch]$EnforceGate,
-    [switch]$RequireNonzeroChi,
+
+    # CHI 非零证据硬闸门。yaml 默认 true，这里默认也必须是 true：
+    # 显式传 'false' 会把闸门关掉，让零 CHI 的结果混进结论表。
+    [bool]$RequireNonzeroChi = $true,
 
     # 搜索参数覆盖：留空=用 YAML 默认（exhaustiveness 32 / seed 20261224）
     [string]$Exhaustiveness = '',
@@ -143,10 +152,11 @@ function Invoke-Api {
 }
 
 function Start-CiRun {
-    $gateBool = 'false'
-    if ($EnforceGate) { $gateBool = 'true' }
-    $chiBool = 'false'
-    if ($RequireNonzeroChi) { $chiBool = 'true' }
+    # 旧开关 -EnforceGate 只表达"开启硬闸门"，统一折算成 targets-only；
+    # 需要其它范围就显式传 -GateScope off|targets-only|on。
+    $gateScope = $GateScope
+    if ($EnforceGate) { $gateScope = 'targets-only' }
+    $chiBool = if ($RequireNonzeroChi) { 'true' } else { 'false' }
 
     $body = @{
         ref    = $Ref
@@ -154,7 +164,7 @@ function Start-CiRun {
         return_run_details = $true
         inputs = @{
             only_pdb          = $Only
-            enforce_gate      = $gateBool
+            enforce_gate      = $gateScope
             require_nonzero_chi = $chiBool
             exhaustiveness    = $Exhaustiveness
             seed              = $Seed
@@ -162,7 +172,7 @@ function Start-CiRun {
         }
     }
 
-    Write-Host "[ci] 触发 workflow: $Workflow ref=$Ref only_pdb='$Only' enforce_gate=$gateBool nonzero_chi=$chiBool seed='$Seed' box_padding='$BoxPadding'"
+    Write-Host "[ci] 触发 workflow: $Workflow ref=$Ref only_pdb='$Only' enforce_gate=$gateScope nonzero_chi=$chiBool seed='$Seed' box_padding='$BoxPadding'"
     $dispatchAt = (Get-Date).ToUniversalTime()
     $resp = Invoke-Api -Method POST -Path "/repos/$Owner/$Repo/actions/workflows/$Workflow/dispatches" -Body $body
 
