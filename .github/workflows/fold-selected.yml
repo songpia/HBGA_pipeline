@@ -138,6 +138,13 @@ jobs:
           echo "=== end $(date -u +%H:%M:%SZ) ==="
           ls -la "$OUT"
 
+      - name: Summarize pLDDT
+        if: always()
+        env:
+          STRAIN: ${{ matrix.strain }}
+        run: |
+          python tools/colabfold_summary.py --out-dir "out/$STRAIN" --strain "$STRAIN" || true
+
       - name: Gate check (mean pLDDT / pTM)
         if: always()
         env:
