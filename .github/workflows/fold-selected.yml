@@ -1,0 +1,156 @@
+name: Stage1 fold (secret-injected inputs)
+
+# 阶段1（A_VP7主流、C_VP8star主流、E_诺如VP1主流）结构折叠专用工作流。
+# 保密设计：输入序列只存在 repo secret（FOLD_INPUTS_B64）里，仓库里只有解码代码，
+# 序列既不进 git 历史、也不进 job 日志；artifact 只留 1 天，跑完由本地脚本下载后删除。
+
+on:
+  workflow_dispatch:
+    inputs:
+      batch:
+        description: "批次：A=VP7主流 / C=VP8*主流 / E=诺如VP1主流 / all=三批全部"
+        required: false
+        default: "all"
+        type: choice
+        options: [all, A, C, E]
+      msa_mode:
+        description: "mmseqs2_uniref_env=走 api.colabfold.com；single_sequence=无 MSA（pLDDT 不可用，仅应急）"
+        required: false
+        default: "mmseqs2_uniref_env"
+        type: choice
+        options: [mmseqs2_uniref_env, single_sequence]
+      num_recycle:
+        description: "recycle 次数（CPU runner 建议 2–3）"
+        required: false
+        default: "3"
+        type: string
+      num_models:
+        description: "模型数（CPU runner 建议 1–2）"
+        required: false
+        default: "2"
+        type: string
+      max_parallel:
+        description: "并行 job 上限（默认 20）"
+        required: false
+        default: "20"
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  COLABFOLD_SPEC: "colabfold[alphafold]==1.6.3"
+  JAX_VER: "0.10.2"
+
+jobs:
+  prepare:
+    name: plan matrix
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      n: ${{ steps.plan.outputs.n }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Decode inputs from secret
+        id: plan
+        env:
+          FOLD_INPUTS_B64: ${{ secrets.FOLD_INPUTS_B64 }}
+          BATCH_FILTER: ${{ inputs.batch }}
+        run: |
+          set -euo pipefail
+          test -n "$FOLD_INPUTS_B64" || { echo "::error::secret FOLD_INPUTS_B64 未设置"; exit 1; }
+          python tools/decode_fold_inputs.py
+
+  fold:
+    name: fold ${{ matrix.strain }}
+    needs: prepare
+    if: needs.prepare.outputs.n != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.max_parallel) }}
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Rebuild this strain's fasta from secret
+        env:
+          FOLD_INPUTS_B64: ${{ secrets.FOLD_INPUTS_B64 }}
+          STRAIN: ${{ matrix.strain }}
+        run: |
+          set -euo pipefail
+          python tools/decode_fold_inputs.py
+          test -s "inputs/$STRAIN.fasta" || { echo "::error::missing input"; exit 1; }
+          n=$(grep -v '^>' "inputs/$STRAIN.fasta" | tr -d '\r\n' | wc -c)
+          echo "strain $STRAIN length $n"
+
+      - name: Cache ColabFold params
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/colabfold
+          key: colabfold-params-1.6.3-linux-v2
+
+      - name: Install ColabFold
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install "$COLABFOLD_SPEC"
+          python -m pip install "jax==$JAX_VER" "jaxlib==$JAX_VER" "numpy>=2.0"
+          python -c "import jax; print('jax', jax.__version__, 'devices', jax.devices())"
+          colabfold_batch --help > /dev/null
+
+      - name: Preflight MSA server
+        if: inputs.msa_mode == 'mmseqs2_uniref_env'
+        run: |
+          set -euo pipefail
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 https://api.colabfold.com/ || true)
+          echo "api.colabfold.com http=$code"
+          if [ "$code" = "000" ]; then
+            echo "::error::MSA 服务器不可达；请改用 single_sequence 或稍后重跑"
+            exit 1
+          fi
+
+      - name: Run ColabFold
+        env:
+          STRAIN: ${{ matrix.strain }}
+          MSA_MODE: ${{ inputs.msa_mode }}
+        run: |
+          set -euo pipefail
+          OUT="out/$STRAIN"
+          mkdir -p "$OUT"
+          echo "=== start $(date -u +%H:%M:%SZ) ==="
+          colabfold_batch \
+            --num-models "${{ inputs.num_models }}" \
+            --num-recycle "${{ inputs.num_recycle }}" \
+            --num-seeds 1 \
+            --random-seed 0 \
+            --model-type alphafold2_ptm \
+            --msa-mode "$MSA_MODE" \
+            "inputs/$STRAIN.fasta" "$OUT"
+          echo "=== end $(date -u +%H:%M:%SZ) ==="
+          ls -la "$OUT"
+
+      - name: Gate check (mean pLDDT / pTM)
+        if: always()
+        env:
+          STRAIN: ${{ matrix.strain }}
+        run: |
+          python tools/colabfold_gate.py --out-dir "out/$STRAIN" --strain "$STRAIN" || true
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fold-${{ matrix.strain }}
+          path: |
+            out/${{ matrix.strain }}
+          if-no-files-found: warn
+          retention-days: 1
