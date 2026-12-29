@@ -1,3 +1,9 @@
+#
+# 2026-12-30 修订：trimer-complex 原四链 a3m（`_trimer_cldn3.a3m`，#326,326,326,56）在 colabfold 1.6.3
+# 上报 `MSA 0 must contain at least one sequence`——所有覆盖第 1 段的比对行同时覆盖其它段，
+# 全部被分到 paired 桶，chain0 的 unpaired 为空。已按 colabfold 支持的「唯一链 + 拷贝数」写法
+# 重建为 `_trimer_cldn3_v2.a3m`（#326,56<TAB>3,1，VP7×3 + CLDN3 EC1），并在 Verify 步骤加
+# tools/validate_multimer_a3m.py 做前置闸门；v1 文件保留作存档，不再被引用。
 name: G3P[8] VP7 fold (monomer + VP7-CLDN3 complex)
 
 # 用途：给《G3P[8] 时间对比》报告的“逐株游离态”读数与 CLDN3 复合物补算结构。
@@ -171,12 +177,13 @@ jobs:
           set -euo pipefail
           case "$MODE" in
             complex)        IN="config/modeling/g3vp7/msa/${STRAIN}_cldn3.a3m";       MODEL="alphafold2_multimer_v3" ;;
-            trimer-complex) IN="config/modeling/g3vp7/msa/${STRAIN}_trimer_cldn3.a3m"; MODEL="alphafold2_multimer_v3" ;;
+            trimer-complex) IN="config/modeling/g3vp7/msa/${STRAIN}_trimer_cldn3_v2.a3m"; MODEL="alphafold2_multimer_v3" ;;
             trimer-body)    IN="config/modeling/g3vp7/msa/${STRAIN}_trimer_body.a3m";  MODEL="alphafold2_multimer_v3" ;;
             cldn3-ec1)      IN="config/modeling/g3vp7/msa/L1621_cldn3_ec1.a3m";        MODEL="alphafold2_ptm" ;;
             *)              IN="config/modeling/g3vp7/msa/${STRAIN}.a3m";              MODEL="alphafold2_ptm" ;;
           esac
           test -s "$IN" || { echo "::error::missing $IN"; exit 1; }
+          python tools/validate_multimer_a3m.py "$IN"
           echo "model_type=$MODEL"
           head -1 "$IN"
           head -2 "$IN" | tail -1
@@ -192,7 +199,7 @@ jobs:
           set -euo pipefail
           case "$MODE" in
             complex)        IN="config/modeling/g3vp7/msa/${STRAIN}_cldn3.a3m";       MODEL="alphafold2_multimer_v3"; OUT="output/g3vp7/${STRAIN}_cldn3" ;;
-            trimer-complex) IN="config/modeling/g3vp7/msa/${STRAIN}_trimer_cldn3.a3m"; MODEL="alphafold2_multimer_v3"; OUT="output/g3vp7/${STRAIN}_trimer_cldn3" ;;
+            trimer-complex) IN="config/modeling/g3vp7/msa/${STRAIN}_trimer_cldn3_v2.a3m"; MODEL="alphafold2_multimer_v3"; OUT="output/g3vp7/${STRAIN}_trimer_cldn3" ;;
             trimer-body)    IN="config/modeling/g3vp7/msa/${STRAIN}_trimer_body.a3m";  MODEL="alphafold2_multimer_v3"; OUT="output/g3vp7/${STRAIN}_trimer_body" ;;
             cldn3-ec1)      IN="config/modeling/g3vp7/msa/L1621_cldn3_ec1.a3m";        MODEL="alphafold2_ptm";         OUT="output/g3vp7/cldn3_ec1" ;;
             *)              IN="config/modeling/g3vp7/msa/${STRAIN}.a3m";              MODEL="alphafold2_ptm";         OUT="output/g3vp7/${STRAIN}" ;;
