@@ -40,14 +40,14 @@ jobs:
 
       - name: inspect lectin table
         run: |
-          python -c "import gzip; f=gzip.open('_mcnet/Data/f_values-4concentrations.txt.gz','rt',encoding='utf-8'); h=f.readline(); print('HEADER_LEN', len(h.split(chr(9)))); print(h[:700]); print('ROW2: ', f.readline()[:300])"
+          python -c "import gzip; f=gzip.open('_mcnet/Models/Data/f_values-4concentrations.txt.gz','rt',encoding='utf-8'); h=f.readline(); print('HEADER_LEN', len(h.split(chr(9)))); print(h[:700]); print('ROW2: ', f.readline()[:300])"
 
       - name: infer
         run: |
           python tools/mcnet_infer.py \
             --model-dir _mcnet/${{ inputs.model_dir }} \
             --smiles tools/mcnet/hbga_smiles.tsv \
-            --lectin-order _mcnet/Data/f_values-4concentrations.txt.gz \
+            --lectin-order _mcnet/Models/Data/f_values-4concentrations.txt.gz \
             --out out \
             --concentrations "${{ inputs.concentration }}"
 
@@ -63,3 +63,4 @@ jobs:
       - name: purge artifact on failure
         if: failure()
         run: echo "推理失败，不上传产物；artifact 无残留（仅成功时上传）"
+
