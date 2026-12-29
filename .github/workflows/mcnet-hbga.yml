@@ -1,0 +1,61 @@
+name: mcnet-hbga
+
+# 用途：在 Linux runner 上跑 MCNet 官方预训练模型（derdalab/MCNet, MC-Net-1, 147 lectins），
+# 对 7 个 HBGA 核心糖（A/B/H type1/H type2/Le-a/Le-x/Le-y）做 fraction-bound 推理。
+# 说明：只输入公开的糖 SMILES，不含任何监测序列，可安全放在 public 仓库。
+
+on:
+  workflow_dispatch:
+    inputs:
+      concentration:
+        description: "浓度列表（µg/ml，逗号分隔）"
+        default: "0.1,1,10"
+        required: false
+      model_dir:
+        description: "模型目录（相对 MCNet 仓库）"
+        default: "Models/MC-Net-1"
+        required: false
+
+jobs:
+  mcnet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --no-cache-dir rdkit pandas numpy
+
+      - name: clone MCNet (pretrained weights + lectin order)
+        run: |
+          git clone --depth 1 https://github.com/derdalab/MCNet.git _mcnet
+          ls _mcnet/Models/${{ inputs.model_dir }} | head
+
+      - name: infer
+        run: |
+          python tools/mcnet_infer.py \
+            --model-dir _mcnet/${{ inputs.model_dir }} \
+            --smiles tools/mcnet/hbga_smiles.tsv \
+            --lectin-order _mcnet/Data/f_values-4concentrations.txt.gz \
+            --out out \
+            --concentrations "${{ inputs.concentration }}"
+
+      - name: show summary
+        run: cat out/mcnet_glycan_summary.csv
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mcnet-hbga
+          path: out
+          retention-days: 3
+
+      - name: purge artifact on failure
+        if: failure()
+        run: echo "推理失败，不上传产物；artifact 无残留（仅成功时上传）"
