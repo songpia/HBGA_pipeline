@@ -80,6 +80,7 @@ def load_lectin_names(path: str, out_dim: int) -> list:
         op = gzip.open if path.endswith(".gz") else open
         with op(path, "rt", encoding="utf-8", errors="replace") as fh:
             header = fh.readline().rstrip("\n").split("\t")
+        print(f"[lectin] 表头列数={len(header)} 前10项={header[:10]}", flush=True)
         # 首列通常是糖名/序号，其余为 lectin
         cand = [h for h in header if h not in ("", "Name", "Glycan", "Glycan_Name", "Index")]
         names = cand
@@ -115,6 +116,7 @@ def main() -> None:
 
     concs = [float(x) for x in args.concentrations.split(",")]
     preds = []
+    names_cache = {}
     for wname in weights:
         wpath = os.path.join(args.model_dir, wname)
         sd = torch.load(wpath, map_location="cpu")
@@ -133,7 +135,9 @@ def main() -> None:
                 sys.exit(f"输入维度不符：指纹+浓度={x.shape[1]}，模型期望={in_dim}")
             with torch.no_grad():
                 y = net(x).numpy()
-            names = load_lectin_names(args.lectin_order, out_dim)
+            if out_dim not in names_cache:
+                names_cache[out_dim] = load_lectin_names(args.lectin_order, out_dim)
+            names = names_cache[out_dim]
             for i, tag in enumerate(smiles_df["glycan_tag"] if "glycan_tag" in smiles_df else smiles_df.iloc[:, 0]):
                 for j in range(out_dim):
                     preds.append({"glycan_tag": tag, "model": wname, "concentration_ug_ml": conc,

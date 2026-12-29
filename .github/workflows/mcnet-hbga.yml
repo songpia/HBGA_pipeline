@@ -38,6 +38,10 @@ jobs:
           git clone --depth 1 https://github.com/derdalab/MCNet.git _mcnet
           ls _mcnet/Models/${{ inputs.model_dir }} | head
 
+      - name: inspect lectin table
+        run: |
+          python -c "import gzip; f=gzip.open('_mcnet/Data/f_values-4concentrations.txt.gz','rt',encoding='utf-8'); h=f.readline(); print('HEADER_LEN', len(h.split(chr(9)))); print(h[:700]); print('ROW2: ', f.readline()[:300])"
+
       - name: infer
         run: |
           python tools/mcnet_infer.py \
