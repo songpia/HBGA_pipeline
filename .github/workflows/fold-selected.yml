@@ -8,11 +8,11 @@ on:
   workflow_dispatch:
     inputs:
       batch:
-        description: "批次：A=VP7主流 / C=VP8*主流 / E=诺如VP1主流 / all=三批全部"
+        description: "批次：A/B=VP7主流/低频，C/D=VP8*主流/低频，E/F=诺如VP1主流/低频；all=全部六批；S2=阶段2(B+D+F)"
         required: false
         default: "all"
         type: choice
-        options: [all, A, C, E]
+        options: [all, A, B, C, D, E, F, S2]
       msa_mode:
         description: "mmseqs2_uniref_env=走 api.colabfold.com；single_sequence=无 MSA（pLDDT 不可用，仅应急）"
         required: false
