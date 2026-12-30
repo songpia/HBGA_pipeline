@@ -1,0 +1,99 @@
+name: Noro GII.17 self-dock (2'FL / B-trisaccharide)
+
+# 专用工作流：只跑 config/redock/noro_targets.yaml 的两个 GII.17 自重对接实例。
+# 不动主 targets.yaml、不动主工作流矩阵；结论写入整合总册 L 章。
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "限制实例，如 5LKG_2FL / 5ZV7_BTRI；留空跑全部"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  selfdock:
+    name: self-dock ${{ matrix.instance }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        instance: [5LKG_2FL, 5ZV7_BTRI]
+    steps:
+      - name: Decide whether this instance should run
+        id: gate
+        env:
+          ONLY_INSTANCE: ${{ inputs.only }}
+          INSTANCE: ${{ matrix.instance }}
+        run: |
+          set -euo pipefail
+          should_run=true
+          if [ -n "$ONLY_INSTANCE" ]; then
+            case ",$ONLY_INSTANCE," in
+              *",$INSTANCE,"*) ;;
+              *) should_run=false ;;
+            esac
+          fi
+          echo "run=$should_run" >> "$GITHUB_OUTPUT"
+          echo "INSTANCE=$INSTANCE selected=$should_run"
+
+      - name: Checkout
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system dependencies
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y openbabel
+
+      - name: Install Python dependencies
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-ci.txt
+
+      - name: Setup Vina-Carb
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          source tools/setup_vina_carb.sh
+          echo "VINA_CARB=$VINA_CARB"
+
+      - name: Run Vina-Carb self-dock for ${{ matrix.instance }}
+        if: steps.gate.outputs.run == 'true'
+        env:
+          REQUIRE_CHI_EVIDENCE: "true"
+        run: |
+          set -euo pipefail
+          source tools/setup_vina_carb.sh
+          python tools/redock_validation.py \
+            --config config/redock/noro_targets.yaml \
+            --engine vina-carb \
+            --vina-carb-bin "$VINA_CARB_BIN" \
+            --only "${{ matrix.instance }}" \
+            --timeout 10800
+
+      - name: List produced files
+        if: always() && steps.gate.outputs.run == 'true'
+        run: |
+          find output/redock_validation -type f -name "result.json" -print || true
+          ls -R output/redock_validation || true
+
+      - name: Upload artifacts
+        if: always() && steps.gate.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: noro-selfdock-${{ matrix.instance }}
+          path: output/redock_validation/${{ matrix.instance }}
+          if-no-files-found: warn
+          retention-days: 14

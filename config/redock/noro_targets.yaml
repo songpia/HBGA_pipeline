@@ -1,0 +1,85 @@
+version: 1
+engine: vina-carb
+mode: self_dock
+
+# 诺如 GII.17 专用自重对接配置（不动主 targets.yaml、不动主工作流矩阵）
+# 受体：二聚体（B 链原子重编号 +1000 后并入 A 链，见 seq_analysis/prep_noro_selfdock.py）
+# 目的：核「推测位姿能否复现晶体糖位姿」，判据沿用主配置的 core_rmsd ≤2.0 与 contact_recovery ≥0.8
+
+defaults:
+  pdb_dir: config/ref/ref_pdb
+  protein_chain_rule: explicit
+  ligand_resnames: [GLC, GAL, FUC, GLA]
+  exclude_resnames: [GOL, HOH, WAT, TIP, TIP3, NA, CL, K, MG, CA, ZN, EDO, SO4]
+  box_mode: ligand_span
+  box_padding: 8.0
+  box_min_edge: 16.0
+  exhaustiveness: 32
+  n_poses: 20
+  seed: 20261224
+  timeout: 10800
+  chi_coeff: 1.0
+  chi_cutoff: 0.0
+  rmsd_max: 2.0
+  contact_recovery_min: 0.8
+  contact_cutoff: 4.0
+
+validation:
+  rmsd:
+    primary: core
+    core_max: 2.0
+    core_atom_names: [C1, C2, C3, C4, C5, O5]
+    allatom_max: 2.0
+    ligand_alignment_used: false
+    best_of: all
+    select: core
+  contact:
+    min_recovery: 0.8
+    cutoff_A: 4.0
+  gate:
+    require: [core_rmsd, contact_recovery]
+
+targets:
+  - id: 5LKG_2FL
+    pdb: VP1_ref_5LKG_dimer.pdb
+    mode: self_dock
+    ligand_selection:
+      chains: [C]
+      resnames: [GLC, GAL, FUC]
+      resseq_ranges:
+        - [1, 3]
+      exclude_resnames: [GOL, HOH, WAT, EDO]
+    receptor:
+      chain_rule: explicit
+      chain: A
+      contact_cutoff: 4.5
+    site:
+      name: site_1
+      # 4.0 Å 实测接触：A 链 347/348/349/378/380 + B 链 442/443/444（并入后编号 1442/1443/1444）
+      residues: [347, 348, 349, 378, 380, 1442, 1443, 1444]
+      numbering_offset: 0
+    note: >-
+      GII.17–2′FL（GLC-GAL-FUC，2.0 Å）。C 链糖跨二聚体界面：A 链侧 347–380、B 链侧 442–444。
+      受体为二聚体（A + B 重编 +1000 并入），否则 B 侧口袋壁缺失。
+
+  - id: 5ZV7_BTRI
+    pdb: VP1_ref_5ZV7_dimer.pdb
+    mode: self_dock
+    ligand_selection:
+      chains: [C]
+      resnames: [GLA, FUC]
+      resseq_ranges:
+        - [1, 3]
+      exclude_resnames: [GOL, HOH, WAT, EDO]
+    receptor:
+      chain_rule: explicit
+      chain: A
+      contact_cutoff: 4.5
+    site:
+      name: site_1
+      # 4.0 Å 实测接触：A 链 347/348/349/378 + B 链 443/444（并入后 1443/1444）
+      residues: [347, 348, 349, 378, 1443, 1444]
+      numbering_offset: 0
+    note: >-
+      GII.17–B 三糖（Galα1-3(Fucα1-2)Gal，2.74 Å）。C 链糖跨二聚体界面，B 侧只有 443/444 两个接触，
+      接触回收率按 6 个位点计（≥0.8 需回收 5 个）。
