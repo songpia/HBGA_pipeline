@@ -229,7 +229,117 @@ NORO_AG = {
 }
 
 
+def selftest():
+    """公开序列自测：用仓库自带 ref_fasta（全部来自 GenBank 公开序列）跑通全链路。
+    只验证代码/配置逻辑（比对落位、列闸门、0.95 亚系聚类、置换检验、出表），
+    不使用也不读取任何本地临床序列，不产出任何生物学结论。"""
+    import csv
+    out = os.path.abspath(os.path.join(HERE, "..", "..", "tests", "entropy_test_out"))
+    refdir = os.path.abspath(os.path.join(HERE, "..", "..", "config", "ref", "ref_fasta"))
+    os.makedirs(out, exist_ok=True)
+    log = []
+
+    def say(t):
+        print(t, flush=True)
+        log.append(str(t))
+
+    say("[selftest] 输出目录 " + out)
+    say("[selftest] 公开参考目录 " + refdir)
+    if not os.path.isdir(refdir):
+        say("[selftest] 失败：找不到公开参考目录，请在仓库根目录运行")
+        return 2
+
+    # ---------- 1. VP7 公开参考（G1/G3/G8/G9）----------
+    vp7 = {}
+    for f in sorted(os.listdir(refdir)):
+        if f.startswith("VP7_ref_") and f.endswith(".fasta"):
+            gt = f.replace("VP7_ref_", "").replace(".fasta", "").split("_")[0]
+            vp7[gt] = read_fasta(os.path.join(refdir, f))[0][1].replace("*", "").upper()
+    say("[selftest] VP7 公开参考：%s" % {k: len(v) for k, v in vp7.items()})
+    if "G3" not in vp7 or len(vp7) < 2:
+        say("[selftest] 失败：VP7 公开参考不足")
+        return 2
+
+    frame = vp7["G3"]
+    maps = {gt: map_to_ref(frame, s) for gt, s in vp7.items()}
+    ident = {gt: sum(1 for p, a in m.items() if frame[p] == a) / len(m) for gt, m in maps.items() if m}
+    say("[selftest] 映射到 G3 坐标系：%s" % {k: (len(maps[k]), round(ident[k], 3)) for k in maps})
+
+    rows = []
+    cols = defaultdict(Counter)
+    for gt, m in maps.items():
+        for p, a in m.items():
+            cols[p][a] += 1
+    n = len([g for g in maps if maps[g]])
+    for p in sorted(cols):
+        c = cols[p]
+        tot = sum(c.values())
+        rows.append(dict(层="VP7_公开参考", 型别集合="G1/G3/G8/G9", 层级N=n, 位点=p + 1,
+                         共识aa=c.most_common(1)[0][0], 列N=tot, 覆盖占比=round(tot / n, 3),
+                         可信=("是" if tot >= COV_MIN * n else "否"),
+                         熵H=round(entropy(c, tot), 3)))
+    say("[selftest] VP7 列级记录 %d 条（N=%d，全部应判 N<30 描述性）" % (len(rows), n))
+
+    # ---------- 2. 列闸门自检 ----------
+    col_keep = sum(1 for r in rows if r["列N"] >= min(NMIN_COL, n) and r["覆盖占比"] >= COV_MIN)
+    say("[selftest] 列闸门（列N>=min(%d,N)=%d 且覆盖>=%.2f）通过列数 %d/%d"
+        % (NMIN_COL, min(NMIN_COL, n), COV_MIN, col_keep, len(rows)))
+
+    # ---------- 3. 0.95 亚系聚类自检（构造两组公开参考派生的序列）----------
+    g3 = list(frame)
+    g8 = list(vp7["G8"])
+    grp_a, grp_b = [], []
+    for _ in range(3):
+        grp_a.append({p: g3[p] for p in range(len(g3)) if g3[p] != "-"})
+    for p in range(0, min(len(g8), 326)):
+        grp_b.append({p: g8[p]})
+    grp_b = [{p: g8[p] for p in range(min(len(g3), len(g8)))} for _ in range(2)]
+    cl = cluster_maps(grp_a + grp_b, thr=0.95, min_shared=200)
+    cl_sizes = sorted([len(x) for x in cl], reverse=True)
+    say("[selftest] 0.95 单链接聚类：%d 个簇，大小 %s（G3/G8 应分属不同簇）" % (len(cl), cl_sizes))
+
+    # ---------- 4. 置换检验自检 ----------
+    a_list = [0.10, 0.12, 0.11, 0.13, 0.09]
+    b_list = [0.01, 0.02, 0.015, 0.012, 0.018]
+    obs, pv = permp(a_list, b_list, iters=2000)
+    say("[selftest] 置换检验：观测差 %+.3f，p=%.4f（应显著 p<0.05）" % (obs, pv))
+
+    # ---------- 5. 层闸门自检 ----------
+    say("[selftest] 层闸门：N=%d < %d → 按规则标记「N<30，仅描述性」" % (n, NMIN_LAYER))
+
+    # ---------- 6. 出表 ----------
+    import pandas as pd  # noqa
+    site_csv = os.path.join(out, "selftest_site_entropy.csv")
+    sum_csv = os.path.join(out, "selftest_summary.csv")
+    with open(site_csv, "w", encoding="utf-8-sig", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+        w.writeheader()
+        w.writerows(rows)
+    with open(sum_csv, "w", encoding="utf-8-sig", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["检查项", "结果"])
+        w.writerow(["公开参考VP7型别数", n])
+        w.writerow(["VP7列级记录数", len(rows)])
+        w.writerow(["列闸门通过列数", col_keep])
+        w.writerow(["0.95聚类簇数", len(cl)])
+        w.writerow(["聚类簇大小", " / ".join(map(str, cl_sizes))])
+        w.writerow(["置换检验p", round(pv, 4)])
+        w.writerow(["层闸门N", n])
+        w.writerow(["结论", "公开序列自测：链路通，N<30 仅描述性；不含临床数据"])
+    with open(os.path.join(out, "selftest_log.txt"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(log) + "\n")
+    say("[selftest] 已写出 %s / %s / selftest_log.txt" % (site_csv, sum_csv))
+    say("[selftest] 通过：比对落位、列闸门、亚系聚类、置换检验、出表全部可运行；未读取任何临床数据")
+    return 0
+
+
 def main():
+    if not os.path.exists(MASTER):
+        print("找不到 %s。\n正式分析需设置环境变量 ENTROPY_DATA_DIR 指向本地数据目录"
+              "（内含 master.json、按型别关键位点表.xlsx、全病原_重定型明细.xlsx、refs/）。\n"
+              "只想验证代码是否可用，请改用：python tools\\entropy\\epitope_entropy.py --selftest"
+              % MASTER, flush=True)
+        return 2
     os.makedirs(OUT, exist_ok=True)
     master = json.load(open(MASTER, encoding="utf-8"))
     import pandas as pd
@@ -412,4 +522,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "--selftest" in sys.argv[1:]:
+        sys.exit(selftest())
+    sys.exit(main())

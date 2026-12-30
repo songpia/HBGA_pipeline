@@ -46,3 +46,6 @@ input/nt/*.fa
 nt_input/
 analysis_nt/
 
+
+# 熵模块公开序列自测产物（可重生，不入库）
+tests/entropy_test_out/

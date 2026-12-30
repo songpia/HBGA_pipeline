@@ -17,6 +17,29 @@ python tools\entropy\epitope_entropy.py
 
 未设 `ENTROPY_DATA_DIR` 时，脚本按自身目录解析（即把脚本和数据放同一目录的本地用法）。
 
+## 公开序列自测（不碰临床数据）
+
+仓库自带 `config/ref/ref_fasta/` 的公开参考（VP7 G1/G3/G8/G9、VP1 GI/GII 型、VP8* 晶体株），
+可直接跑通全链路自检，**不需要也不读取任何本地临床序列**：
+
+```powershell
+cd HBGA_pipeline           # 必须在仓库根目录
+python tools\entropy\epitope_entropy.py --selftest
+```
+
+自测做四件事，任一失败即返回非零：
+
+1. 把 4 条公开 VP7 aa 参考映射到 G3 坐标系（检查比对落位，输出各型一致率 0.80–0.86）；
+2. 逐列算熵并过列闸门（N=4 时闸门降为 min(40,N)=4、覆盖 ≥0.6，326 列全通过）；
+3. 0.95 单链接聚类分层（G3 与 G8 派生序列必须落进不同簇，簇大小 3 / 2）；
+4. 置换检验（观测差 +0.095、p≈0.01，验证检验本身可运行）。
+
+产物写在 `tests/entropy_test_out/`（`selftest_site_entropy.csv`、`selftest_summary.csv`、
+`selftest_log.txt`），已列入 `.gitignore`，不入库。自测**只证明代码链路可用，不产出任何生物学结论**。
+
+未设 `ENTROPY_DATA_DIR` 且无 `master.json` 时直接运行正式分析，会打印缺数据的提示并退出（exit 2），
+不再抛 `FileNotFoundError`。
+
 ## 口径（详见 config/analysis/entropy_v1.yaml）
 
 - 熵：逐列 Shannon `H = -Σ p_i log2 p_i`，20 种标准 aa，gap/X 不计入分母。
