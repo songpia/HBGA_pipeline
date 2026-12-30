@@ -8,11 +8,12 @@ import openpyxl
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.environ.get("ENTROPY_DATA_DIR", HERE)   # 私有数据目录，不入库
 sys.path.insert(0, HERE)
 import epitope_entropy as ee
 
-OUT = os.path.join(HERE, "refs")
-SITE = os.path.join(HERE, "按型别关键位点表.xlsx")
+OUT = os.path.join(DATA, "refs")
+SITE = os.path.join(DATA, "按型别关键位点表.xlsx")
 
 w = openpyxl.load_workbook(SITE, read_only=True)["糖结合位点_VP8"]
 rows = list(w.iter_rows(values_only=True))

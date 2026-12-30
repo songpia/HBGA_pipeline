@@ -15,7 +15,8 @@ from Bio.Seq import Seq
 
 sys.stdout.reconfigure(encoding="utf-8")
 HERE = os.path.dirname(os.path.abspath(__file__))
-REF = os.path.join(HERE, "refs")
+DATA = os.environ.get("ENTROPY_DATA_DIR", HERE)   # 私有数据目录，不入库
+REF = os.path.join(DATA, "refs")
 
 
 def gb_records(path):
@@ -62,7 +63,7 @@ def windows(kind, orf):
     return [("全蛋白", 0, n)]
 
 
-d = json.load(open(os.path.join(HERE, "master.json"), encoding="utf-8"))
+d = json.load(open(os.path.join(DATA, "master.json"), encoding="utf-8"))
 todo, skipped = [], Counter()
 for k, v in d.items():
     virus = v.get("virus", "")

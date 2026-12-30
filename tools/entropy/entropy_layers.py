@@ -13,10 +13,11 @@ from collections import Counter, defaultdict
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.environ.get("ENTROPY_DATA_DIR", HERE)   # 私有数据目录，不入库
 sys.path.insert(0, HERE)
 import epitope_entropy as ee   # 复用 tr/best_cds/frames6/map_to_ref/entropy/permp/cluster_maps
 
-OUT = os.path.join(HERE, "refs")
+OUT = os.path.join(DATA, "refs")
 NMIN_LAYER, COV_MIN = 30, 0.6
 COL_MIN = 40
 
@@ -86,8 +87,8 @@ def build_layer(name, records, refaa, col_limit=None, label_of=None, stratify=No
     return site_rows, summ
 
 
-master = json.load(open(os.path.join(HERE, "master.json"), encoding="utf-8"))
-det = pd.read_excel(os.path.join(HERE, "全病原_重定型明细.xlsx")).set_index('id')
+master = json.load(open(os.path.join(DATA, "master.json"), encoding="utf-8"))
+det = pd.read_excel(os.path.join(DATA, "全病原_重定型明细.xlsx")).set_index('id')
 
 # ---------- ① 轮状 VP4 VP8* ----------
 p8_refs = [k for k, s in refs.items() if 'VP4' in s[:400]]
@@ -133,7 +134,7 @@ def genome_orf1(g):
 def vp1_ref_for(label):
     pref = 'GII.4' if label == 'GII' else 'GI.3'
     cands = []
-    for nm, sq in ee.read_fasta(os.path.join(HERE, "refs", "norovirus_VP1.fasta")):
+    for nm, sq in ee.read_fasta(os.path.join(DATA, "refs", "norovirus_VP1.fasta")):
         gt = nm.split('|')[0].strip()
         aa = ee.best_cds(sq).replace('*', '')
         if gt == pref and aa:

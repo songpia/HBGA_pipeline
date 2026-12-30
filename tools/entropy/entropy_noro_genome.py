@@ -11,10 +11,11 @@ from collections import Counter, defaultdict
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.environ.get("ENTROPY_DATA_DIR", HERE)   # 私有数据目录，不入库
 sys.path.insert(0, HERE)
 import epitope_entropy as ee
 
-OUT = os.path.join(HERE, "refs")
+OUT = os.path.join(DATA, "refs")
 NMIN_LAYER, COV_MIN, COL_MIN = 30, 0.6, 40
 
 RD = ee.read_fasta(os.path.join(OUT, "ncbi_refs.fasta"))
@@ -22,7 +23,7 @@ refs = {d.split()[0].split('|')[0]: (d, sq) for d, sq in RD}
 gII = refs["NC_029646.1"][1]
 orf1 = ee.best_cds(gII[:5300]).replace('*', '')
 vp1_refs = {}
-for nm, sq in ee.read_fasta(os.path.join(HERE, "refs", "norovirus_VP1.fasta")):
+for nm, sq in ee.read_fasta(os.path.join(DATA, "refs", "norovirus_VP1.fasta")):
     gt = nm.split('|')[0].strip()
     aa = ee.best_cds(sq).replace('*', '')
     if aa:
@@ -45,7 +46,7 @@ def best_by_ident(refseq, nt, minlen=200, minid=0.85):
     return best
 
 
-master = json.load(open(os.path.join(HERE, "master.json"), encoding="utf-8"))
+master = json.load(open(os.path.join(DATA, "master.json"), encoding="utf-8"))
 recs = [(sid, v["seq"], v["year"]) for sid, v in master.items()
         if v["virus"] == "诺如病毒" and v["segment"] == "全基因组" and v["length"] >= 7000]
 print("全基因组候选", len(recs))

@@ -435,7 +435,7 @@ def main():
 
     # ---------- 诺如 VP1 ----------
     refs = {}
-    for name, seq in read_fasta(os.path.join(HERE, "refs", "norovirus_VP1.fasta")):
+    for name, seq in read_fasta(os.path.join(DATA, "refs", "norovirus_VP1.fasta")):
         gt = name.split('|')[0].strip()
         aa = best_cds(seq)
         if len(aa) < 300:
@@ -445,7 +445,7 @@ def main():
     print("诺如参考", {k: len(v) for k, v in refs.items()}, flush=True)
 
     import csv
-    ana = list(csv.DictReader(open(os.path.join(HERE, "norovirus_VP1_analysable.csv"), encoding='utf-8-sig')))
+    ana = list(csv.DictReader(open(os.path.join(DATA, "norovirus_VP1_analysable.csv"), encoding='utf-8-sig')))
     nobs = defaultdict(lambda: defaultdict(Counter))
     nlayer = Counter()
     for r in ana:

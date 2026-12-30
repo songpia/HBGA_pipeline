@@ -15,10 +15,11 @@ import pandas as pd
 from Bio.Align import PairwiseAligner
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.environ.get("ENTROPY_DATA_DIR", HERE)   # 私有数据目录，不入库
 sys.path.insert(0, HERE)
 import epitope_entropy as ee
 
-OUT = os.path.join(HERE, "refs")
+OUT = os.path.join(DATA, "refs")
 NMIN_LAYER, COV_MIN, COL_MIN = 30, 0.6, 40
 
 # ---------- 参考面板 ----------
@@ -58,7 +59,7 @@ NT.mismatch_score = -3
 NT.open_gap_score = -8
 NT.extend_gap_score = -1
 
-master = json.load(open(os.path.join(HERE, "master.json"), encoding="utf-8"))
+master = json.load(open(os.path.join(DATA, "master.json"), encoding="utf-8"))
 todo = [(sid, v["seq"], v["year"], v["prov"]) for sid, v in master.items()
         if v["virus"] == "轮状病毒" and v["segment"] in ("全基因组", "未标注") and v["length"] >= 600]
 print("待归属记录", len(todo))
