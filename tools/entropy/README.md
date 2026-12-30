@@ -37,6 +37,12 @@ python tools\entropy\epitope_entropy.py --selftest
 产物写在 `tests/entropy_test_out/`（`selftest_site_entropy.csv`、`selftest_summary.csv`、
 `selftest_log.txt`），已列入 `.gitignore`，不入库。自测**只证明代码链路可用，不产出任何生物学结论**。
 
+CI 侧同名自测：`.github/workflows/entropy-selftest.yml`（只跑 `--selftest`、**不接任何私有数据 secret**），
+在 push/PR 改动 `tools/entropy/**` 或 `config/ref/ref_fasta/**` 时触发，也可手动 dispatch。
+它先过一道「数据保密闸门」（仓库内出现 `master.json`、位点表 xlsx、私有 CSV 即失败），
+再用 `tools/entropy/selftest_assert.py` 断言四条闸门（型别数≥2、有列通过、聚类≥2 簇、置换 p<0.05），
+最后上传 `entropy-selftest-out` 产物（保留 7 天）。
+
 未设 `ENTROPY_DATA_DIR` 且无 `master.json` 时直接运行正式分析，会打印缺数据的提示并退出（exit 2），
 不再抛 `FileNotFoundError`。
 
