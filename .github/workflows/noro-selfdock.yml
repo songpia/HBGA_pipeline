@@ -10,6 +10,21 @@ on:
         required: false
         default: ""
         type: string
+      box_padding:
+        description: "覆盖盒子边距（默认 8.0 Å）"
+        required: false
+        default: ""
+        type: string
+      exhaustiveness:
+        description: "覆盖搜索强度（默认 32）"
+        required: false
+        default: ""
+        type: string
+      seed:
+        description: "覆盖随机种子（默认 20261224）"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -76,12 +91,18 @@ jobs:
         run: |
           set -euo pipefail
           source tools/setup_vina_carb.sh
+          extra=()
+          if [ -n "${{ inputs.exhaustiveness }}" ]; then extra+=(--exhaustiveness "${{ inputs.exhaustiveness }}"); fi
+          if [ -n "${{ inputs.box_padding }}" ]; then extra+=(--box-padding "${{ inputs.box_padding }}"); fi
+          if [ -n "${{ inputs.seed }}" ]; then extra+=(--seed "${{ inputs.seed }}"); fi
+          echo "extra: ${extra[*]:-<none>}"
           python tools/redock_validation.py \
             --config config/redock/noro_targets.yaml \
             --engine vina-carb \
             --vina-carb-bin "$VINA_CARB_BIN" \
             --only "${{ matrix.instance }}" \
-            --timeout 10800
+            --timeout 10800 \
+            "${extra[@]}"
 
       - name: List produced files
         if: always() && steps.gate.outputs.run == 'true'
