@@ -1,0 +1,125 @@
+# 表位熵分析配置 v1（对应总册补章 H；脚本按本文件取值，勿在代码里另写默认）
+# 生成日期：2026-12-30　口径来源：《表位熵纳入规则_定稿v2.md》+ 用户 2026-12-30 拍板
+
+meta:
+  name: epitope_entropy_v1
+  version: 1
+  unit: "Shannon entropy over amino-acid frequency per column, bits"
+  evidence_levels:
+    conclusive: "N>=30 且通过列闸门，可进结论表"
+    descriptive: "N<30 或列闸门削弱，仅描述性，正文必须带限定"
+
+gates:
+  min_layer_n: 30                 # 层样本闸门
+  column_min_n: "min(40, layer_n)" # 列下限：小层按 min(40,N) 自动降级
+  column_coverage: 0.60           # 列覆盖下限
+  sublineage_threshold: 0.95      # 单链接聚类，双簇即强制拆亚系层
+  sublineage_min_shared: 200      # 聚类判同所需最小共享列
+  permutation_iters: 5000         # 标签置换检验次数（脚本层面板可降为 2000）
+  region_min_cols_for_test: 8     # 区内/区外各不足 8 列则不做检验
+
+# 参考序列（每层独立坐标系；不同节段/不同 ORF 参考可来自不同株）
+references:
+  rotavirus_vp7: {accession: "", file: "refs/ncbi_refs.fasta", note: "VP7 层，坐标由位点表给出"}
+  rotavirus_vp4: {accession: "OR756415.1", file: "refs/ncbi_refs.fasta", note: "VP4 775 aa；VP8* 用 1–247"}
+  rotavirus_segments: {file: "refs/ncbi_rva_genomes.fasta", note: "11 节段面板；无 segment 字段者按基因名映射"}
+  norovirus_vp1: {file: "refs/norovirus_VP1.fasta", note: "25 个基因型 VP1"}
+  norovirus_gii4: {accession: "NC_029646.1", note: "GII.4 全基因组；ORF1 与 VP1 阅读框不同，需分块选框"}
+  norovirus_gi: {accession: "LC848164.1", note: "GI 扩增子层参考"}
+  sapovirus: {accession: "NC_006554.1", file: "refs/sapastro_refs.gb", note: "GI.1；VP1 为 ORF1 多聚蛋白 C 端切割产物，ORF2 编码 VP2"}
+  astrovirus: {accession: "NC_001943.1", file: "refs/sapastro_refs.gb", note: "HAstV-1；ORF1a 86..2845 / ORF1b 2844..4380 / 衣壳 4373..6733"}
+
+# 层清单（顺序即报告顺序）
+layers:
+  - id: P0_rotavirus_vp7
+    label: "轮状 VP7 中和表位层"
+    strata: ["G1", "G2", "G3", "G4", "G8", "G9"]
+    site_set: vp7_neutralizing_epitope      # 有效 25（埋藏 14 单列统计）
+    script: epitope_entropy.py
+    status: done
+  - id: P0_norovirus_vp1
+    label: "诺如 VP1 抗原位点层"
+    strata: ["GII.4", "其他 GII", "GI"]
+    site_sets: ["literature_A_I", "hbga_site1_site2"]
+    script: epitope_entropy.py
+    status: done
+  - id: P1_rotavirus_vp8
+    label: "轮状 VP4 VP8* 层"
+    strata: ["P[8]"]
+    site_sets: ["site_1", "site_3", "site_3a", "site_3b"]
+    coordinate_offset: 63                   # 本地编号 = VP4 全长 − 63
+    script: entropy_layers.py
+    status: done
+  - id: P1_norovirus_amplicon
+    label: "诺如诊断扩增子层"
+    strata: ["GII", "GI"]
+    merge_labels: ["RdRp", "连接区", "引物区", "未标注_490_620nt"]
+    use: hotspot_only                       # 降级：只作热点区段定位
+    year_strata: true
+    script: entropy_layers.py
+    status: done
+  - id: P2_norovirus_genome
+    label: "诺如全基因组蛋白层"
+    strata: ["GII.4"]
+    orfs: ["ORF1", "VP1"]
+    script: entropy_noro_genome.py
+    status: done
+  - id: P2_rotavirus_segments
+    label: "轮状 11 节段层"
+    strata: ["G9", "G8", "G3", "G1", "G2"]
+    assignment:
+      query_coverage: 0.90
+      identity: 0.85
+      split: half_length_bisect
+      split_max_depth: 2
+      split_min_len: 500
+    status: descriptive_only               # N=7–23，事实性不可用
+  - id: P2_sapovirus
+    label: "札如重点区域层"
+    regions: ["ORF1_3'_RdRp (aa1200–1450)", "VP1_P区 (C 端)"]
+    status: not_feasible                   # 记录仅覆盖 VP1 N 端 aa1757–1823
+  - id: P2_astrovirus
+    label: "星状重点区域层"
+    regions: ["衣壳表面区 (C 端 45%)"]
+    status: not_feasible                   # 记录仅覆盖衣壳 aa1–118
+  - id: excluded_adenovirus
+    label: "腺病毒"
+    status: excluded
+
+# 位点集来源（全部读自《按型别关键位点表.xlsx》，不在此重抄坐标）
+site_sets:
+  source_workbook: "seq_analysis/按型别关键位点表.xlsx"
+  sheets:
+    vp7: "VP7表位与CLDN3"      # resnum/aa/rel_sasa/zone/kind/有效位点/provisional
+    vp8: "糖结合位点_VP8"      # 来源ID/P型/site/糖种类/位点_VP8本地/位点_VP4全长/offset/证据/...
+    noro: "诺如VP1_HBGA位点"   # 型别/位点体系/site/全长VP1位点/本地编号/参考aa/证据等级
+  noro_literature_sites: "A–I provisional（文献抗原位点，脚本内常量表）"
+
+outputs:
+  dir: "seq_analysis/refs"
+  per_site_files:
+    - entropy_site_rotavirus_vp7.csv
+    - entropy_site_norovirus_vp1.csv
+    - entropy_site_vp4_vp8.csv
+    - entropy_site_noro_amplicon.csv
+    - entropy_site_noro_genome_orf1.csv
+    - entropy_site_noro_genome_vp1.csv
+    - entropy_site_rva_segments.csv
+    - entropy_site_sapastro.csv
+  summary_files:
+    - entropy_summary.csv
+    - entropy_summary_p1.csv
+    - entropy_summary_p2_noro.csv
+    - entropy_summary_rva_segments.csv
+    - entropy_vp8_overlay_summary.csv
+    - entropy_summary_sapastro.csv
+  figures: [figH1_vp7_entropy.png, figH2_noro_entropy.png, figH3_contrast.png, figH4_entropy_overview.png]
+
+reporting:
+  scope: "P0–P2 全部进主报告（补章 H）"
+  mandatory_caveats:
+    - "扩增子层 0.31 量级反映型间混合，只作热点定位，不作型内定量"
+    - "轮状逐节段可信列宽度不同（NSP2/NSP3 覆盖 0.51–0.53），节段间仅描述性比较"
+    - "ORF1 > VP1 仅在本单年队列成立，不作「非结构更保守/更易变」结论"
+    - "G3 整层 0.193 必须同时给拆层后 0.024 / 0.000"
+    - "VP7 中和表位集与 site_3 接触集是两套口径，不可互换引用"
