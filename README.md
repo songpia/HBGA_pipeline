@@ -116,3 +116,9 @@ output/
 - `auto`（默认，固定监测模式）：按蛋白类型自动匹配 `config/ref/ref_fasta/` 下的参考序列；
 - `manual`（自定义比对模式）：手动指定 `reference.custom_ref_fasta` 指向的参考 FASTA，
   用于个案深度解析。
+
+## 表位熵分析（tools/entropy）
+
+把「变异度」升级为可复算数值的模块（逐列 Shannon 熵 + 位点集对照 + 置换检验），对应总册补章 H。
+代码在 tools/entropy/，口径参数在 config/analysis/entropy_v1.yaml；输入数据不入库，
+运行时用 ENTROPY_DATA_DIR 指向本地数据目录（详见 tools/entropy/README.md）。

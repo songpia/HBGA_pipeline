@@ -28,8 +28,20 @@ OUT = os.path.join(DATA, "refs")
 MASTER = os.path.join(DATA, "master.json")
 DET = os.path.join(DATA, "全病原_重定型明细.xlsx")
 SITE = os.path.join(DATA, "按型别关键位点表.xlsx")
-VP7_REF = os.environ.get("ENTROPY_VP7_REF",
-                         os.path.join(DATA, "refs", "L1621_VP7.faa"))
+def _vp7_ref():
+    """优先环境变量；否则依次找 数据目录下 refs/ 与 本仓库 config/modeling/g3vp7/"""
+    env = os.environ.get("ENTROPY_VP7_REF")
+    if env:
+        return env
+    cands = [os.path.join(DATA, "refs", "L1621_VP7.faa"),
+             os.path.abspath(os.path.join(HERE, "..", "..", "config", "modeling", "g3vp7", "L1621_VP7.faa"))]
+    for c in cands:
+        if os.path.exists(c):
+            return c
+    return cands[0]
+
+
+VP7_REF = _vp7_ref()
 NMIN_LAYER = 30
 NMIN_COL = 40
 COV_MIN = 0.6
