@@ -1,0 +1,72 @@
+name: Entropy selftest (public refs only)
+
+# 只跑 tools/entropy/epitope_entropy.py --selftest，全程只用仓库自带的公开参考序列
+# （config/ref/ref_fasta/ 的 VP7 G1/G3/G8/G9、VP1 各型、VP8* 晶体株）。
+# 不设任何私有数据 secret，不接触临床序列，只验证比对落位/列闸门/亚系聚类/置换检验/出表链路。
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "tools/entropy/**"
+      - "config/ref/ref_fasta/**"
+      - "config/analysis/entropy_v1.yaml"
+      - ".github/workflows/entropy-selftest.yml"
+  pull_request:
+    paths:
+      - "tools/entropy/**"
+      - "config/ref/ref_fasta/**"
+      - "config/analysis/entropy_v1.yaml"
+      - ".github/workflows/entropy-selftest.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: |
+          python -m pip install --quiet --upgrade pip
+          python -m pip install --quiet biopython openpyxl pandas pyyaml
+
+      - name: 数据保密闸门（仓库内不得出现私有数据文件）
+        run: |
+          bad=0
+          for p in tools/entropy/master.json \
+                   "tools/entropy/按型别关键位点表.xlsx" \
+                   "tools/entropy/全病原_重定型明细.xlsx" \
+                   tools/entropy/norovirus_VP1_analysable.csv \
+                   tools/entropy/norovirus_VP1_screen.csv; do
+            if [ -e "$p" ]; then echo "::error file=$p::私有数据文件出现在仓库中"; bad=1; fi
+          done
+          if compgen -G "tools/entropy/*entropy*_site_*.csv" > /dev/null; then
+            echo "::error::私有熵结果 CSV 出现在仓库中"; bad=1
+          fi
+          exit $bad
+
+      - name: Run public-ref selftest
+        run: python tools/entropy/epitope_entropy.py --selftest
+
+      - name: 断言自测闸门（链路必须真的跑通，非仅不报错）
+        run: python tools/entropy/selftest_assert.py
+
+      - name: Upload selftest outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: entropy-selftest-out
+          path: |
+            tests/entropy_test_out/selftest_summary.csv
+            tests/entropy_test_out/selftest_site_entropy.csv
+            tests/entropy_test_out/selftest_log.txt
+          retention-days: 7
+          if-no-files-found: warn
