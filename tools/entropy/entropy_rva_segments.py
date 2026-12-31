@@ -64,6 +64,16 @@ todo = [(sid, v["seq"], v["year"], v["prov"]) for sid, v in master.items()
         if v["virus"] == "轮状病毒" and v["segment"] in ("全基因组", "未标注") and v["length"] >= 600]
 print("待归属记录", len(todo))
 
+_EXC = os.environ.get("ENTROPY_EXCLUDE_CSV")
+if _EXC and os.path.exists(_EXC):
+    import csv as _csv
+    _bad = {(r["province"].strip(), r["sample_id"].strip())
+            for r in _csv.DictReader(open(_EXC, encoding="utf-8-sig"))}
+    _n0 = len(todo)
+    todo = [t for t in todo
+            if (master[t[0]]["prov"], master[t[0]]["sample"]) not in _bad]
+    print("按隔离清单剔除", _n0 - len(todo), "条；剩余", len(todo), "条")
+
 assign_rows, maps = [], defaultdict(list)
 
 
