@@ -20,3 +20,7 @@ jobs:
       # 只跑仓库自带公开参考序列，不触碰任何监测数据
       - name: ingest gate selftest
         run: python tools/audit/ingest_gate.py --selftest
+      - name: year axis check selftest
+        run: python tools/audit/year_axis_check.py --selftest
+      - name: ingest precheck selftest
+        run: python tools/audit/ingest_precheck.py --selftest
