@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        instance: [4ROX_GII1_2FL_OFF13, 4RPD_GII1_2FL_OFF13, 6GW4_GII22_2FL_OFF13]
+        instance: [4ROX_GII1_2FL_OFF13, 4RPD_GII1_2FL_OFF13, 6GW4_GII22_2FL_OFF13, 4ROX_GII1_2FL_OFF20, 4RPD_GII1_2FL_OFF20, 6GW4_GII22_2FL_OFF20]
     steps:
       - name: Decide whether this instance should run
         id: gate
