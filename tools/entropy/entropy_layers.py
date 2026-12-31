@@ -90,6 +90,17 @@ def build_layer(name, records, refaa, col_limit=None, label_of=None, stratify=No
 master = json.load(open(os.path.join(DATA, "master.json"), encoding="utf-8"))
 det = pd.read_excel(os.path.join(DATA, "全病原_重定型明细.xlsx")).set_index('id')
 
+# 隔离清单（外源参考误入）：列 province,sample_id；未设 ENTROPY_EXCLUDE_CSV 则不过滤
+_EXC = os.environ.get("ENTROPY_EXCLUDE_CSV")
+if _EXC and os.path.exists(_EXC):
+    import csv as _csv
+    _bad = {(r["province"].strip(), r["sample_id"].strip())
+            for r in _csv.DictReader(open(_EXC, encoding="utf-8-sig"))}
+    _n0 = len(master)
+    master = {k: v for k, v in master.items()
+              if (v.get("prov", ""), str(v.get("sample", "")).strip()) not in _bad}
+    print("按隔离清单剔除", _n0 - len(master), "条；剩余", len(master), "条")
+
 # ---------- ① 轮状 VP4 VP8* ----------
 p8_refs = [k for k, s in refs.items() if 'VP4' in s[:400]]
 print("VP4 参考候选", p8_refs)
