@@ -1,0 +1,22 @@
+name: ingest-gate-selftest
+
+on:
+  push:
+    paths:
+      - "tools/audit/**"
+  pull_request:
+    paths:
+      - "tools/audit/**"
+  workflow_dispatch:
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      # 只跑仓库自带公开参考序列，不触碰任何监测数据
+      - name: ingest gate selftest
+        run: python tools/audit/ingest_gate.py --selftest
