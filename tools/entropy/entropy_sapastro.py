@@ -64,12 +64,24 @@ def windows(kind, orf):
 
 
 d = json.load(open(os.path.join(DATA, "master.json"), encoding="utf-8"))
+
+# 隔离清单（外源参考误入）：列 province,sample_id；未设 ENTROPY_EXCLUDE_CSV 则不过滤
+_EXC = os.environ.get("ENTROPY_EXCLUDE_CSV")
+_bad, _nev = set(), 0
+if _EXC:
+    from pandas import read_csv
+    _df = read_csv(_EXC, encoding="utf-8-sig")
+    _bad = {(str(a).strip(), str(b).strip()) for a, b in zip(_df["province"], _df["sample_id"])}
+
 todo, skipped = [], Counter()
 for k, v in d.items():
     virus = v.get("virus", "")
     if virus not in ("札如病毒", "星状病毒"):
         continue
     nt = (v.get("seq") or "").upper()
+    if _bad and (v.get("prov", ""), str(v.get("sample", "")).strip()) in _bad:
+        _nev += 1
+        continue
     if len(nt) < 400:
         skipped[virus] += 1
         continue
@@ -102,6 +114,8 @@ for sid, kind, nt, seg in todo:
 with open(os.path.join(REF, "sapastro_orf_assignment.csv"), "w", encoding="utf-8-sig", newline="") as f:
     w = csv.DictWriter(f, fieldnames=["id", "病原", "原始节段", "归属ORF", "aa列", "一致率"])
     w.writeheader(); w.writerows(assign)
+if _EXC:
+    print(f"按隔离清单剔除 {_nev} 条；剩余 {len(todo)} 条")
 print("归属统计：", Counter((a["病原"], a["归属ORF"]) for a in assign))
 
 summary, site_rows = [], []
