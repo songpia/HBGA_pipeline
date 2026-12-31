@@ -51,6 +51,16 @@ recs = [(sid, v["seq"], v["year"]) for sid, v in master.items()
         if v["virus"] == "诺如病毒" and v["segment"] == "全基因组" and v["length"] >= 7000]
 print("全基因组候选", len(recs))
 
+_EXC = os.environ.get("ENTROPY_EXCLUDE_CSV")
+if _EXC and os.path.exists(_EXC):
+    import csv as _csv
+    _bad = {(r["province"].strip(), r["sample_id"].strip())
+            for r in _csv.DictReader(open(_EXC, encoding="utf-8-sig"))}
+    _n0 = len(recs)
+    recs = [t for t in recs
+            if (master[t[0]]["prov"], master[t[0]]["sample"]) not in _bad]
+    print("按隔离清单剔除", _n0 - len(recs), "条；剩余", len(recs), "条")
+
 vp1_by_gt = defaultdict(list)
 orf1_by_gt = defaultdict(list)
 gt_of = []
