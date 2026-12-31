@@ -346,11 +346,13 @@ def prepare_ligand_carb(ligand_pdb, outdir):
     return pdbqt
 
 
-def site_residues_box(receptor_pdb, residues, edge=24.0):
+def site_residues_box(receptor_pdb, residues, edge=24.0, offset=None):
     """按指定残基（重原子）质心定盒、边长固定。用于「受体自身没有同型糖」的 predict 模式：
     盒中心取实测/映射位点的质心，而不是取某个搬过来的糖的跨度，避免盒被错误位姿带偏。
 
     residues 用受体 PDB 里的残基编号（二聚体合并后 B 侧为 +1000 的编号）。
+    offset 为可选的三维平移（Å）：用于偏移盒阴性对照——把盒心沿受体表面挪开同样的距离，
+    受体、配体、盒尺寸全不变，只换位置；此时位点残基质心只作为基准点，不再代表搜索位置。
     """
     want = set(int(x) for x in residues)
     pts = []
@@ -369,6 +371,11 @@ def site_residues_box(receptor_pdb, residues, edge=24.0):
         raise ValueError("site 残基在受体里一个都没找到：%s" % sorted(want)[:8])
     n = float(len(pts))
     center = (sum(p[0] for p in pts) / n, sum(p[1] for p in pts) / n, sum(p[2] for p in pts) / n)
+    if offset:
+        off = [float(x) for x in offset]
+        if len(off) != 3:
+            raise ValueError("box_offset 须为三个数：[dx, dy, dz]")
+        center = (center[0] + off[0], center[1] + off[1], center[2] + off[2])
     return center, (float(edge), float(edge), float(edge))
 
 
@@ -734,10 +741,11 @@ def validate_target(target, out_root, engine="vina", vina_carb_bin=VINA_CARB_BIN
     if pad is None:
         pad = (t.get("docking") or {}).get("box_padding", BOX_PADDING)
     box_mode = str((t.get("docking") or {}).get("box_mode") or "ligand_span")
+    box_offset = (t.get("docking") or {}).get("box_offset")
     if box_mode == "site":
         site_res = [int(x) for x in (t.get("site_residues") or (t.get("site") or {}).get("residues") or [])]
         edge = float((t.get("docking") or {}).get("box_edge") or 24.0)
-        center, size = site_residues_box(receptor_pdb, site_res, edge=edge)
+        center, size = site_residues_box(receptor_pdb, site_res, edge=edge, offset=box_offset)
     else:
         center, size = ligand_span_box(ligand_pdb, padding=float(pad))
 
@@ -766,6 +774,7 @@ def validate_target(target, out_root, engine="vina", vina_carb_bin=VINA_CARB_BIN
         "box_size_A": [round(s, 1) for s in size],
         "box_padding_A": float(pad),
         "box_mode": box_mode,
+        "box_offset_A": [float(x) for x in box_offset] if box_offset else None,
         "engine": engine,
         "prepare_only": prepare_only,
     }
