@@ -1,0 +1,68 @@
+name: Clock selftest (synthetic data only)
+
+# 只跑 tools/clock 的自测：全部输入为脚本内合成的祖代序列（已知真值速率 4e-3），
+# 不读任何临床序列、不设私有数据 secret。
+# 断言：已知速率能恢复（成对回归 3 倍内）＋四档判定分支正确＋前置条件闸门正确
+#       ＋popclock 触发门控正确＋TreeTime 两个 API 坑（relaxed_clock 参数、
+#       raise_uncaught_exceptions）不再复发。
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "tools/clock/**"
+      - "config/clock/**"
+      - ".github/workflows/clock-selftest.yml"
+  pull_request:
+    paths:
+      - "tools/clock/**"
+      - "config/clock/**"
+      - ".github/workflows/clock-selftest.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: |
+          python -m pip install --quiet --upgrade pip
+          python -m pip install --quiet biopython numpy pyyaml phylo-treetime
+
+      - name: 数据保密闸门（仓库内不得出现序列或分型明细）
+        run: |
+          bad=0
+          for p in tools/clock/*.fasta tools/clock/*.fa tools/clock/*.nwk \
+                   tools/clock/ledger.csv tools/clock/report.json; do
+            if [ -e "$p" ]; then echo "::error file=$p::数据/产物文件出现在仓库中"; bad=1; fi
+          done
+          if compgen -G "config/clock/*fasta" > /dev/null; then
+            echo "::error::config/clock 下出现序列文件"; bad=1
+          fi
+          exit $bad
+
+      - name: 链路与判定自测（合成数据）
+        run: python tools/clock/selftest_clock.py
+
+      - name: TreeTime 端到端（API 用法回归）
+        run: python tools/clock/selftest_treetime.py
+        env:
+          PYTHONWARNINGS: ignore
+
+      - name: 上传自测日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clock-selftest-out
+          path: tests/clock_test_out/
+          retention-days: 7
+          if-no-files-found: warn

@@ -49,3 +49,10 @@ analysis_nt/
 
 # 熵模块公开序列自测产物（可重生，不入库）
 tests/entropy_test_out/
+
+# 分子钟模块自测产物与运行产物（可重生，不入库）
+tests/clock_test_out/
+output/clock/
+tools/clock/*.fasta
+tools/clock/*.nwk
+

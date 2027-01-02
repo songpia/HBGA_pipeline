@@ -1,0 +1,145 @@
+# 分子钟与群体时钟模块配置 v1（M10-clock / M11-popclock）
+# 对应《2025—2026 年病毒性腹泻监测数据分析报告 v7》第十章（六）与附录 C。
+# 脚本按本文件取值，代码内不另写默认；换病原只改本文件。
+# 生成日期：2027-01-02
+
+meta:
+  name: molecular_clock_v1
+  version: 1
+  unit: "substitutions per site per year"
+  # 四档落位，与报告「采信档」列一致；任何一档都不允许绕过 gate 直接进结论
+  evidence_levels:
+    reportable: "两实现一致＋自身收敛＋前置条件全过，可报点估计与区间"
+    magnitude_only: "只报量级（10^-3 量级及相对关系），不报点估计与 tMRCA"
+    insufficient: "判别力不足，正文只允许写「本期不估计」并说明阻断项"
+    not_applicable: "样本量或时间轴不支持，不进入分析"
+
+# ── 判别力门控：先门控后采信 ─────────────────────────────
+gate:
+  min_n: 30                    # 片段/型别最低序列数（低于即 not_applicable）
+  repeat_runs: 3               # 同一输入重复运行次数（测自身漂移）
+  max_self_drift_ratio: 1.30   # max/min 速率比上限，超过判「不收敛」
+  max_clock_spread_ratio: 2.00 # 严格 vs 松弛中位速率比上限（取倒数后同口径）
+  max_impl_ratio: 3.00         # 自建近似 vs TreeTime 速率比上限，超过判两实现不一致
+  max_self_impl_ratio: 2.50    # 自建内部两法（定根 root-to-tip vs 定根无关成对回归）比上限
+  max_neg_branch_frac: 0.10    # 负枝长占比上限（超过即拓扑不可用）
+  min_r2_self: 0.20            # 自建 root-to-tip R² 参考下限（仅体检，不作判据）
+  max_perm_p: 0.05             # 自建年份置换检验显著性门槛
+  max_tmrca_ci_width: 20.0     # tMRCA 95% 区间宽度（年）上限
+
+# ── 前置条件：缺一即降为 insufficient（顺序即报告中的优先级）──
+readiness:
+  require_daily_dates: true        # 表头需逐日或逐月采样日期；仅年度＝阻断
+  require_full_year_coverage: true # 年轴不得缺年（缺年＝阻断）
+  require_ml_topology: true        # 需 ML 树（IQ-TREE/FastTree/RAxML）；NJ＝阻断
+  require_jc_correction: true      # p 距离需经 JC 校正
+  require_taxon_linkage: false     # 序列号与病例库个别号可回连（当前 0%，记告警不阻断）
+
+# ── TreeTime 参数（0.12.1 口径）──────────────────────────
+treetime:
+  # 松弛钟用 run(relaxed_clock={'slack':..,'coupling':..})；旧写法 relax=True
+  # 会被 **kwargs 吞掉，静默跑成严格钟（本期实测踩坑，勿再犯）。
+  relaxed_slack: 1.0        # 支速率偏离的高斯先验强度，越大越约束（CLI --relax 第一参）
+  relaxed_coupling: 0.5     # 父子支速率耦合；0 为不相关时钟（CLI --relax 第二参）
+  time_marginal: "only-final"
+  gtr: "JC69"
+
+# ── 拓扑来源判定 ──────────────────────────────────────
+topology:
+  default: nj                      # 无外部树时用内置邻接法，并标 degraded
+  ml_suffixes: [".iqtree", ".treefile", ".raxml.bestTree", ".ml.nwk"]
+  nj_newick_zero_floor: 1.0e-6     # 负枝长写入 newick 前的最小正值
+
+# ── 产物（相对仓库根；output/ 已 gitignore）──────────────
+output:
+  dir: "output/clock"
+  write_ledger: true               # 每次运行追加一行台账 ledger.csv
+  keep_treetime_inputs: true       # 保存 treetime 输入（fasta/nwk/dates）以便复算
+
+# ── 片段清单（跨病原复用：新增病原只加一条）───────────────
+# fasta / dates_csv 用相对 CLOCK_DATA_DIR 的路径；也可用 --fasta-dir 覆盖
+fragments:
+  - id: VP4_P8
+    label: "轮状病毒 VP4 P[8]"
+    fasta: "轮状病毒_VP4.fasta"
+    dates_csv: "明细_轮状病毒_VP4P型.csv"
+    taxon_field: "标本号"
+    date_field: "年份"
+    strata_field: "分子型"
+    confidence_field: "置信档"
+    keep_confidence: ["高", "中"]
+    length_range: [550, 2000]
+    strata: ["P[8]"]
+    min_coverage: 0.50
+    min_shared_sites: 300
+    enabled: true
+  - id: VP7_G8
+    label: "轮状病毒 VP7 G8"
+    fasta: "轮状病毒_VP7.fasta"
+    dates_csv: "明细_轮状病毒_VP7G型.csv"
+    taxon_field: "标本号"
+    date_field: "年份"
+    strata_field: "分子型"
+    confidence_field: "置信档"
+    keep_confidence: ["高", "中"]
+    length_range: [700, 2000]
+    strata: ["G8"]
+    min_coverage: 0.50
+    min_shared_sites: 300
+    enabled: true
+  - id: VP7_G9
+    label: "轮状病毒 VP7 G9"
+    fasta: "轮状病毒_VP7.fasta"
+    dates_csv: "明细_轮状病毒_VP7G型.csv"
+    taxon_field: "标本号"
+    date_field: "年份"
+    strata_field: "分子型"
+    confidence_field: "置信档"
+    keep_confidence: ["高", "中"]
+    length_range: [700, 2000]
+    strata: ["G9"]
+    min_coverage: 0.50
+    min_shared_sites: 300
+    enabled: true
+  - id: VP7_G3
+    label: "轮状病毒 VP7 G3"
+    fasta: "轮状病毒_VP7.fasta"
+    dates_csv: "明细_轮状病毒_VP7G型.csv"
+    taxon_field: "标本号"
+    date_field: "年份"
+    strata_field: "分子型"
+    confidence_field: "置信档"
+    keep_confidence: ["高", "中"]
+    length_range: [700, 2000]
+    strata: ["G3"]
+    min_coverage: 0.50
+    min_shared_sites: 300
+    enabled: true
+  - id: NV_VP1
+    label: "诺如病毒 VP1（按基因型分条启用）"
+    fasta: "norovirus_VP1.fasta"
+    dates_csv: "明细_诺如病毒VP1型.csv"
+    taxon_field: "标本号"
+    date_field: "年份"
+    strata_field: "分子型"
+    confidence_field: "置信档"
+    keep_confidence: ["高", "中"]
+    length_range: [400, 2000]
+    strata: []
+    min_coverage: 0.50
+    min_shared_sites: 300
+    enabled: false                 # 无数据时关闭；有数据改 true 即接入
+
+# ── M11-popclock 触发门控（PyEvoMotion）──────────────────
+# 不预测结论，只判「当前数据能否参数可辨识地拟合群体时钟模型」
+popclock:
+  enabled: false
+  tool: PyEvoMotion
+  reference: "Goiriz L et al., Bioinformatics 2026, 42(3):btag085"
+  trigger:
+    min_effective_sequences: 1000   # 单分组有效序列下限
+    min_sequences_per_bin: 50       # 时间分箱后每箱下限
+    bin_width_years: 0.5            # 分箱宽度
+    min_bins: 4                     # 有效分箱数下限
+    max_year_gap: 0              # 允许的最大缺年跨度（0＝不得缺年）
+  question_scope: "只回答群体进化速率是否偏离布朗运动及运动性质，不替代型别起源推断"
