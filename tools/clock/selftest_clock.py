@@ -144,6 +144,25 @@ def selftest_tiers(cfg):
         good = got == want
         ok &= good
         log(f"[tier] {label}: {got}（期望 {want}）{'OK' if good else 'FAIL'}")
+
+    # 台账完整性：命中即停（readiness 阻断）时 numbers 仍须带 drift / impl_ratio
+    dec3 = gate.decide(r3, cfg)
+    keys_ok = all(k in dec3["numbers"] for k in
+                  ("drift", "impl_ratio", "self_impl_ratio", "tmrca_width"))
+    val_ok = dec3["numbers"]["drift"] is not None
+    ok &= keys_ok and val_ok
+    log(f"[tier] 提前返回仍带台账列：keys={keys_ok} drift={dec3['numbers'].get('drift')} "
+        f"-> {'OK' if keys_ok and val_ok else 'FAIL'}")
+
+    # 符号冲突：成对回归负斜率时不得给出无意义的负比值，须记 sign_conflict
+    r6 = dict(base)
+    r6["self_pairwise"] = dict(rate=-2.1e-4, r2=0.001)
+    dec6 = gate.decide(r6, cfg)
+    codes6 = {x["code"] for x in dec6["reasons"]}
+    ok6 = ("sign_conflict" in codes6) and (dec6["numbers"]["self_impl_ratio"] is None)
+    ok &= ok6
+    log(f"[tier] 符号冲突：reasons={sorted(codes6)} ratio={dec6['numbers']['self_impl_ratio']} "
+        f"-> {'OK' if ok6 else 'FAIL'}")
     return ok
 
 

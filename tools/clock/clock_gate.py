@@ -26,6 +26,37 @@ def _reason(code, detail):
     return dict(code=code, detail=detail)
 
 
+def metrics(rec, cfg):
+    """与 tier 判定无关的数值指标。
+
+    判定是「命中即停」，但台账要跨期比较，命中即停时也不能把这些列丢掉——
+    否则提前 return 的分支在 ledger 里 drift / impl_ratio 恒为空。
+    """
+    sc = rec.get("self") or {}
+    pw = rec.get("self_pairwise") or {}
+    tt = rec.get("tt") or {}
+    out = dict(n=int(rec.get("n") or 0), drift=None, spread=None,
+               impl_ratio=None, self_impl_ratio=None, tmrca_width=None)
+    if tt.get("available"):
+        ds = [v for v in [(tt.get("strict") or {}).get("drift_ratio"),
+                          (tt.get("relaxed") or {}).get("drift_ratio")] if v]
+        out["drift"] = max(ds) if ds else None
+        out["spread"] = tt.get("spread_ratio")
+        med = (tt.get("strict") or {}).get("rate_median")
+        if sc.get("rate") and med:
+            out["impl_ratio"] = max(sc["rate"], med) / min(sc["rate"], med)
+    if sc.get("rate") and pw.get("rate"):
+        a, b = sc["rate"], pw["rate"]
+        if a * b > 0:
+            out["self_impl_ratio"] = max(abs(a), abs(b)) / min(abs(a), abs(b))
+        else:
+            out["self_impl_ratio"] = None  # 符号冲突：比值无意义，由 decide 记 sign_conflict
+    tci = sc.get("tmrca_ci") or [None, None]
+    if tci[0] is not None and tci[1] is not None:
+        out["tmrca_width"] = float(tci[1] - tci[0])
+    return out
+
+
 def decide(rec, cfg):
     """rec 需含：n, self{rate,r2,p_perm,rate_ci,tmrca_ci,tmrca,has_solution},
     tt{available, strict{rate_median,drift_ratio}, relaxed{...}, spread_ratio},
@@ -33,67 +64,66 @@ def decide(rec, cfg):
     """
     g = cfg["gate"]
     reasons = []
+    M = metrics(rec, cfg)
     n = int(rec.get("n") or 0)
     if n < int(g["min_n"]):
         return dict(tier="not_applicable", reasons=[
             _reason("small_n", f"n={n} < 最低 {g['min_n']}")],
-            numbers=dict(n=n))
+            numbers=dict(M))
 
     rd = rec.get("readiness") or {}
     if rd.get("hard_fail"):
         return dict(tier="insufficient", reasons=[
             _reason("readiness:" + k, "前置条件未过") for k in rd["hard_fail"]],
-            numbers=dict(n=n, readiness=rd.get("summary")))
+            numbers=dict(M, readiness=rd.get("summary")))
 
     sc = rec.get("self") or {}
     if not sc.get("has_solution"):
         return dict(tier="insufficient", reasons=[
             _reason("no_positive_root", "自建 root-to-tip 无正斜率解，严格时钟不成立")],
-            numbers=dict(n=n))
+            numbers=dict(M))
 
     tt = rec.get("tt") or {}
     if tt.get("available"):
-        drift = max([v for v in [(tt.get("strict") or {}).get("drift_ratio"),
-                                 (tt.get("relaxed") or {}).get("drift_ratio")]
-                     if v] or [0.0])
+        drift = M["drift"] or 0.0
         if drift > float(g["max_self_drift_ratio"]):
             return dict(tier="insufficient", reasons=[
                 _reason("not_converged",
                         f"TreeTime 同输入重复运行速率漂移 {drift:.2f}×，"
                         f"超过 {g['max_self_drift_ratio']}×，自身不收敛")],
-                numbers=dict(n=n, drift=drift))
-        spread = tt.get("spread_ratio")
+                numbers=dict(M))
+        spread = M["spread"]
         if spread and spread > float(g["max_clock_spread_ratio"]):
             return dict(tier="insufficient", reasons=[
                 _reason("clock_spread",
                         f"严格与松弛中位速率相差 {spread:.2f}×，"
                         f"超过 {g['max_clock_spread_ratio']}×")],
-                numbers=dict(n=n, spread=spread))
+                numbers=dict(M))
     else:
         reasons.append(_reason("treetime_unavailable", tt.get("status") or "未安装"))
 
     # 到这里已可判断「是否只能报量级」
     pw = rec.get("self_pairwise") or {}
-    self_impl = None
-    if sc.get("rate") and pw.get("rate"):
-        self_impl = max(sc["rate"], pw["rate"]) / min(sc["rate"], pw["rate"])
-        if self_impl > float(g.get("max_self_impl_ratio", 2.5)):
-            reasons.append(_reason(
-                "self_inconsistent",
-                f"自建定根法 {sc['rate']:.2e} 与定根无关成对回归 {pw['rate']:.2e} 相差 "
-                f"{self_impl:.1f}×，超过 {g.get('max_self_impl_ratio', 2.5)}×；"
-                "定根法与拓扑耦合过强，只作体检"))
+    self_impl = M["self_impl_ratio"]
+    if self_impl is None and sc.get("rate") and pw.get("rate"):
+        reasons.append(_reason(
+            "sign_conflict",
+            f"自建定根法 {sc['rate']:.2e} 与定根无关成对回归 {pw['rate']:.2e} 符号相反，"
+            "两者不可能同时成立；只作体检，不出点估计"))
+    if self_impl is not None and self_impl > float(g.get("max_self_impl_ratio", 2.5)):
+        reasons.append(_reason(
+            "self_inconsistent",
+            f"自建定根法 {sc['rate']:.2e} 与定根无关成对回归 {pw['rate']:.2e} 相差 "
+            f"{self_impl:.1f}×，超过 {g.get('max_self_impl_ratio', 2.5)}×；"
+            "定根法与拓扑耦合过强，只作体检"))
 
-    impl_ratio = None
-    if sc.get("rate") and tt.get("available"):
+    impl_ratio = M["impl_ratio"]
+    if impl_ratio is not None and impl_ratio > float(g["max_impl_ratio"]):
         med = (tt.get("strict") or {}).get("rate_median")
-        if med:
-            impl_ratio = max(sc["rate"], med) / min(sc["rate"], med)
-            if impl_ratio > float(g["max_impl_ratio"]):
-                reasons.append(_reason(
-                    "impl_mismatch",
-                    f"自建 {sc['rate']:.2e} 与 TreeTime {med:.2e} 相差 {impl_ratio:.1f}×，"
-                    f"超过 {g['max_impl_ratio']}×，只作量级参考"))
+        reasons.append(_reason(
+            "impl_mismatch",
+            f"自建 {sc['rate']:.2e} 与 TreeTime {med:.2e} 相差 {impl_ratio:.1f}×，"
+            f"超过 {g['max_impl_ratio']}×，只作量级参考"))
 
     if (sc.get("r2") is not None and sc["r2"] < float(g["min_r2_self"])):
         reasons.append(_reason("low_r2", f"自建 R²={sc['r2']:.3f} < {g['min_r2_self']}"))
@@ -101,24 +131,15 @@ def decide(rec, cfg):
         reasons.append(_reason("weak_signal",
                               f"年份置换 P={sc['p_perm']:.3f} > {g['max_perm_p']}，无时钟信号"))
 
-    width = None
-    tci = sc.get("tmrca_ci") or [None, None]
-    if tci[0] is not None and tci[1] is not None:
-        width = float(tci[1] - tci[0])
-        if width > float(g["max_tmrca_ci_width"]):
-            reasons.append(_reason(
-                "tmrca_imprecise",
-                f"tMRCA 区间宽 {width:.1f} 年 > {g['max_tmrca_ci_width']} 年；"
-                "速率可报量级，tMRCA 不报"))
+    width = M["tmrca_width"]
+    if width is not None and width > float(g["max_tmrca_ci_width"]):
+        reasons.append(_reason(
+            "tmrca_imprecise",
+            f"tMRCA 区间宽 {width:.1f} 年 > {g['max_tmrca_ci_width']} 年；"
+            "速率可报量级，tMRCA 不报"))
 
     tier = "magnitude_only" if reasons else "reportable"
-    numbers = dict(n=n, impl_ratio=impl_ratio, self_impl_ratio=self_impl,
-                   tmrca_width=width,
-                   drift=(max([v for v in [(tt.get("strict") or {}).get("drift_ratio"),
-                                           (tt.get("relaxed") or {}).get("drift_ratio")]
-                              if v] or [None])) if tt.get("available") else None,
-                   spread=tt.get("spread_ratio"))
-    return dict(tier=tier, reasons=reasons, numbers=numbers)
+    return dict(tier=tier, reasons=reasons, numbers=dict(M))
 
 
 TIER_TEXT = {

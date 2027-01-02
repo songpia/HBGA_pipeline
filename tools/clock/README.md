@@ -104,3 +104,20 @@ tMRCA 落 1950—2020）。注意**不要在理想数据上断言「松弛≠严
   不是「祖先很古老」的生物学结论；判 `insufficient` 时这句话必须写清楚。
 - `popclock` 默认关闭；单分组有效序列 <1000 或时间分箱每箱 <50 时不启用，
   它回答的是「群体速率是否偏离布朗运动」，不替代型别起源推断。
+
+## 台账两处已修的口径（2026-01 v9 实跑暴露）
+
+1. **命中即停不能丢台账列。** `decide()` 是「命中即停」，早前 readiness 阻断、
+   样本量不足等分支直接 return，`numbers` 里只有 `n`——结果 `ledger.csv` 的
+   `tt_drift`、`impl_ratio` 两列长期为空，跨期对比时最关键的两列没有值。
+   现改为先算 `metrics(rec, cfg)`（与判定无关的数值指标），所有分支都用它拼
+   `numbers`，判定逻辑不变。`selftest_clock.py` 已加断言：readiness 阻断分支的
+   `numbers` 必须仍带 `drift/impl_ratio/self_impl_ratio/tmrca_width`。
+2. **符号冲突不得给出比值。** 自建定根法给正斜率、定根无关成对回归给负斜率时，
+   `max/min` 会算出负数（实测 −9.99），既无意义又会污染判据。现改为：同号取
+   `|a|/|b|`，异号则 `self_impl_ratio=None` 并记 reason `sign_conflict`
+   （「两者不可能同时成立，只作体检，不出点估计」）。
+
+实跑验证记录（2027-01-02）：`--recheck` 对 `output/clock/live_v9/report.json`
+复核 tier 变更 0 条、退出码 0；`VP7_G9` 单片段带 `--fail-on-insufficient` 退出码 2；
+台账新增行 `drift=2.37 / impl_ratio=10.2` 已回填。
